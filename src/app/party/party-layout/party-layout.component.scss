@@ -1,0 +1,57 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+.ph {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #377dff, #2c6ae0);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  box-shadow: 0 3px 8px rgba(55, 125, 255, 0.25);
+}
+
+.pm {
+  flex: 1;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 16px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Styles extracted from inline style attributes */
+.brand-name {
+  color: var(--ink-strong);
+  font-size: 0.95rem;
+}
+
+.placeholder-icon {
+  font-size: 2rem;
+}

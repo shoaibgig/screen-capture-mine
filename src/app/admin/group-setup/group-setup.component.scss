@@ -1,0 +1,63 @@
+/* Styles extracted from inline style attributes */
+.page-heading {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.form-card {
+  background: var(--surface2);
+}
+
+.form-row {
+  align-items: flex-start;
+}
+
+.group-name-field {
+  flex: 1 1 240px;
+}
+
+.group-code-field {
+  flex: 0 1 160px;
+}
+
+.code-input {
+  text-transform: uppercase;
+}
+
+.form-actions {
+  margin-top: 23px;
+}
+
+.table-flat {
+  box-shadow: none;
+}
+
+.col-actions {
+  text-align: right;
+}
+
+.page-heading0 {
+  gap: 8px;
+}
+
+.page-heading1 {
+  color: var(--accent);
+}
+
+.page-heading2 {
+  height: 20px;
+  font-size: 11px;
+}
+
+.page-heading3 {
+  font-weight: 600;
+}
+
+.page-heading4 {
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.page-heading5 {
+  padding-left: 36px;
+}

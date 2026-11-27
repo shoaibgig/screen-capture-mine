@@ -1,0 +1,317 @@
+<div class="cm-shell" [class.mini-mode]="sidebarCollapsed()">
+  <!-- Mobile Backdrop -->
+  @if (navOpen()) {
+    <div class="sidebar-backdrop" (click)="navOpen.set(false)"></div>
+  }
+
+  <!-- Vertical Sidebar (Claim Match Style) -->
+  <aside class="cm-sidebar" [class.open]="navOpen()" aria-label="Sidebar Navigation">
+    <div class="sidebar-header">
+      <a routerLink="/dashboard" class="sidebar-brand" (click)="navOpen.set(false)">
+        @if (!sidebarCollapsed()) {
+          <img
+            src="assets/svg/logos/gigaforce-Logo-new.webp"
+            alt="Gigaforce"
+            class="brand-logo-full"
+            [hidden]="themeService.effective() === 'dark'"
+          />
+          <img
+            src="assets/svg/logos/dark-logo-2.png"
+            alt="Gigaforce"
+            class="brand-logo-full"
+            [hidden]="themeService.effective() !== 'dark'"
+          />
+        } @else {
+          <img src="assets/svg/logos/favicon-small.jpg" alt="SC" class="brand-logo-mini" />
+        }
+      </a>
+
+      <button
+        type="button"
+        class="sidebar-toggler desktop-only"
+        (click)="sidebarCollapsed.set(!sidebarCollapsed())"
+        [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      >
+        <i [class]="sidebarCollapsed() ? 'bi bi-arrow-bar-right' : 'bi bi-arrow-bar-left'"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main">
+      @if (auth.has('Adjuster')) {
+        <div class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/dashboard"
+            routerLinkActive="active"
+            (click)="navOpen.set(false)"
+          >
+            <i class="bi bi-stickies nav-icon"></i>
+            <span class="nav-link-title">Claims Dashboard</span>
+          </a>
+        </div>
+      }
+
+      @if (auth.has('Admin')) {
+        <div class="dropdown-header">Administration</div>
+
+        <div class="nav-item">
+          <a
+            class="nav-link dropdown-toggle"
+            href="javascript:void(0)"
+            role="button"
+            [class.active]="isSetupActive()"
+            [attr.aria-expanded]="setupOpen()"
+            (click)="setupOpen.set(!setupOpen())"
+          >
+            <i class="bi bi-gear nav-icon"></i>
+            <span class="nav-link-title">Setup</span>
+            <i class="bi chevron-icon" [class.bi-chevron-down]="setupOpen()" [class.bi-chevron-right]="!setupOpen()"></i>
+          </a>
+
+          @if (setupOpen()) {
+            <div class="nav-collapse">
+              <a class="nav-link sub-link" routerLink="/setup/lov" routerLinkActive="active" (click)="navOpen.set(false)">
+                <i class="bi bi-list-ul nav-icon"></i>
+                <span class="nav-link-title">LOV Setup</span>
+              </a>
+              <a class="nav-link sub-link" routerLink="/setup/groups" routerLinkActive="active" (click)="navOpen.set(false)">
+                <i class="bi bi-building nav-icon"></i>
+                <span class="nav-link-title">Insurer Group Setup</span>
+              </a>
+              <a class="nav-link sub-link" routerLink="/setup/scenecapture" routerLinkActive="active" (click)="navOpen.set(false)">
+                <i class="bi bi-sliders nav-icon"></i>
+                <span class="nav-link-title">SceneCapture Setup</span>
+              </a>
+            </div>
+          }
+        </div>
+
+        <div class="nav-item">
+          <a class="nav-link" routerLink="/users" routerLinkActive="active" (click)="navOpen.set(false)">
+            <i class="bi bi-people nav-icon"></i>
+            <span class="nav-link-title">User Management</span>
+          </a>
+        </div>
+      }
+
+      <div class="dropdown-header">Preferences</div>
+      <div class="nav-item">
+        <a class="nav-link" routerLink="/notifications" routerLinkActive="active" (click)="navOpen.set(false)">
+          <i class="bi bi-bell nav-icon"></i>
+          <span class="nav-link-title">Notifications Settings</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Sidebar Footer (Theme Switcher like Claim Match) -->
+    <div class="sidebar-footer">
+      <div class="dropup-host">
+        <button
+          type="button"
+          class="btn icon-btn"
+          (click)="toggleThemeMenu()"
+          [attr.aria-expanded]="themeMenuOpen()"
+          title="Appearance"
+        >
+          <i
+            class="bi"
+            [class.bi-brightness-high]="themeService.getTheme() === 'default'"
+            [class.bi-moon]="themeService.getTheme() === 'dark'"
+            [class.bi-moon-stars]="themeService.getTheme() === 'auto'"
+          ></i>
+        </button>
+
+        @if (themeMenuOpen()) {
+          <div class="cm-dropdown dropup-menu" role="menu">
+            <button
+              type="button"
+              class="cm-dropdown-item"
+              [class.active]="themeService.getTheme() === 'auto'"
+              (click)="changeTheme('auto')"
+            >
+              <i class="bi bi-moon-stars"></i>
+              <span>Auto (system default)</span>
+            </button>
+            <button
+              type="button"
+              class="cm-dropdown-item"
+              [class.active]="themeService.getTheme() === 'default'"
+              (click)="changeTheme('default')"
+            >
+              <i class="bi bi-brightness-high"></i>
+              <span>Default (light mode)</span>
+            </button>
+            <button
+              type="button"
+              class="cm-dropdown-item"
+              [class.active]="themeService.getTheme() === 'dark'"
+              (click)="changeTheme('dark')"
+            >
+              <i class="bi bi-moon"></i>
+              <span>Dark</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Main Area -->
+  <div class="cm-body">
+    <!-- Top Fixed Header (Claim Match Style) -->
+    <header class="cm-header">
+      <div class="header-start">
+        <button
+          type="button"
+          class="btn icon-btn mobile-only"
+          (click)="navOpen.set(!navOpen())"
+          [attr.aria-expanded]="navOpen()"
+          aria-label="Menu"
+        >
+          <i class="bi bi-list menu-icon"></i>
+        </button>
+
+        <a routerLink="/dashboard" class="header-brand">
+          <span class="sc-mark" aria-hidden="true">SC</span>
+          <span class="sc-title">SceneCapture</span>
+          <span class="sc-tag">Auto</span>
+        </a>
+      </div>
+
+      <div class="header-end">
+        <!-- Notifications Bell Dropdown -->
+        <div class="pop-host">
+          <button
+            type="button"
+            class="btn icon-btn bell-btn"
+            [class.active]="bell()"
+            (click)="toggleBell()"
+            [attr.aria-expanded]="bell()"
+            [attr.aria-label]="'Notifications, ' + unread() + ' unread'"
+          >
+            <i class="bi bi-bell bell-icon"></i>
+            @if (unread()) {
+              <span class="notif-badge">{{ unread() > 99 ? '99+' : unread() }}</span>
+            }
+          </button>
+
+          @if (bell()) {
+            <div class="notif-popover" role="dialog" aria-label="Notifications">
+              <div class="notif-head">
+                <div class="row notifications-title-row">
+                  <strong>Notifications</strong>
+                  @if (unread()) {
+                    <span class="chip s-in new-chip">{{ unread() }} new</span>
+                  }
+                </div>
+                <div class="row header-actions">
+                  <button type="button" class="btn ghost xs" (click)="markAll()">
+                    <i class="bi bi-check2-all"></i> Mark all as read
+                  </button>
+                  <button type="button" class="btn icon-btn close-button" (click)="bell.set(false)" aria-label="Close">
+                    <i class="bi bi-x-lg close-icon"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="notif-list">
+                @for (n of store.notices().slice(0, 12); track n.id) {
+                  <a
+                    class="notif-item"
+                    [class.unread]="!n.read"
+                    [routerLink]="['/claims', n.claimId, 'scenecapture']"
+                    (click)="read(n.id)"
+                  >
+                    <div class="notif-icon">
+                      <i class="bi bi-bell-fill"></i>
+                    </div>
+                    <div class="notif-text">
+                      <span class="notif-msg">{{ n.text }}</span>
+                      <span class="xs muted">{{ n.at }}</span>
+                    </div>
+                    @if (!n.read) {
+                      <span class="unread-dot"></span>
+                    }
+                  </a>
+                } @empty {
+                  <div class="empty empty-notifications">
+                    <i class="bi bi-bell-slash muted empty-icon"></i>
+                    <span class="small muted">No notifications yet.</span>
+                  </div>
+                }
+              </div>
+
+              <div class="notif-foot">
+                <a routerLink="/notifications" class="small menu-icon0" (click)="bell.set(false)">
+                  Notifications settings <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Account Dropdown (Claim Match Style) -->
+        <div class="pop-host">
+          <button
+            type="button"
+            class="account-trigger"
+            (click)="toggleAccount()"
+            [attr.aria-expanded]="accountOpen()"
+          >
+            <div class="avatar-circle">
+              <span>{{ initials() }}</span>
+              <span class="avatar-status"></span>
+            </div>
+            <div class="account-meta">
+              <span class="account-name">{{ auth.name() }}</span>
+              <span class="account-role">{{ auth.user()?.roles?.join(' + ') }}</span>
+            </div>
+            <i class="bi bi-chevron-down xs muted"></i>
+          </button>
+
+          @if (accountOpen()) {
+            <div class="account-popover" role="menu">
+              <div class="account-popover-head">
+                <div class="avatar-circle"><span>{{ initials() }}</span></div>
+                <div class="menu-icon1">
+                  <div class="account-name">{{ auth.name() }}</div>
+                  <div class="xs muted">{{ auth.user()?.roles?.join(' + ') }}</div>
+                </div>
+              </div>
+              <div class="popover-divider"></div>
+              <a class="cm-dropdown-item" routerLink="/notifications" (click)="accountOpen.set(false)">
+                <i class="bi bi-bell"></i>
+                <span>Notifications settings</span>
+              </a>
+              <button type="button" class="cm-dropdown-item" (click)="themeService.toggleTheme(); accountOpen.set(false)">
+                <i [class]="themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'"></i>
+                <span>Switch to {{ themeService.effective() === 'dark' ? 'Light' : 'Dark' }} Mode</span>
+              </button>
+              <div class="popover-divider"></div>
+              <button type="button" class="cm-dropdown-item danger-item" (click)="logout()">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sign out</span>
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="cm-main" id="main">
+      <router-outlet />
+    </main>
+
+    <!-- Footer (Claim Match Style) -->
+    <footer class="cm-footer">
+      <span class="small muted">&copy; Gigaforce. 2026. &middot; SceneCapture</span>
+      <div class="row notifications-title-row">
+        <button type="button" class="btn xs ghost" (click)="themeService.toggleTheme()">
+          <i [class]="themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'"></i>
+          {{ themeService.effective() === 'dark' ? 'Light mode' : 'Dark mode' }}
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

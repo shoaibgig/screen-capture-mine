@@ -1,0 +1,151 @@
+.phone {
+  border: 2px solid var(--ink-strong);
+  border-radius: 24px;
+  padding: 20px 14px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface2);
+}
+
+.bubble {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+/* Styles extracted from inline style attributes */
+.page-heading {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.message-field {
+  flex: 0 1 220px;
+}
+
+.recipient-field {
+  flex: 0 1 180px;
+}
+
+.channel-field {
+  flex: 0 1 160px;
+}
+
+.editor-layout {
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.editor-column {
+  flex: 999 1 420px;
+  min-width: 0;
+}
+
+.message-textarea {
+  min-height: 120px;
+}
+
+.merge-fields {
+  gap: 6px;
+}
+
+.merge-fields-title {
+  width: 100%;
+  font-weight: 600;
+}
+
+.page-heading0 {
+  margin: 0;
+}
+
+.page-heading1 {
+  flex: 1 1 260px;
+  max-width: 320px;
+}
+
+.page-heading2 {
+  text-align: center;
+}
+
+.page-heading3 {
+  margin-top: 4px;
+}
+
+.page-heading4 {
+  box-shadow: none;
+}
+
+.page-heading5 {
+  text-align: right;
+}
+
+.page-heading6 {
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-heading7 {
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.page-heading8 {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+
+.page-heading9 {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.message-field0 {
+  padding: 14px;
+  background: var(--surface2);
+  box-shadow: none;
+}
+
+.message-field1 {
+  width: 20px;
+}
+
+.message-field2 {
+  flex: 1;
+}
+
+.message-field3 {
+  margin-right: auto;
+}
+
+.message-field4 {
+  font-weight: 600;
+}
+
+.message-field5 {
+  width: 70px;
+  height: 32px;
+}
+
+.message-field6 {
+  color: var(--ink-strong);
+}
+
+.message-field7 {
+  width: 80px;
+  height: 34px;
+}
+
+.message-field8 {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}

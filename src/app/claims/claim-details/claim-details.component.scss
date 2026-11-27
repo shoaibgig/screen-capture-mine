@@ -1,0 +1,25 @@
+/* Styles extracted from inline style attributes */
+.header-note {
+  margin-right: auto;
+}
+
+.kv-section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.empty-text {
+  margin: 0;
+}
+
+.notes-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-icon {
+  color: var(--accent);
+}

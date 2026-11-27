@@ -1,0 +1,63 @@
+@if (ctx(); as x) {
+  @if (x.party.status === 'Received' || x.party.status === 'Completed' || x.party.status === 'Not initiated') {
+    <div class="card">
+      <h1>{{ x.party.status === 'Not initiated' ? 'This link isn’t active yet' : 'Thanks, we have your statement' }}</h1>
+      <p class="muted intro-text">
+        {{ x.party.status === 'Not initiated' ? 'Your insurer hasn’t sent this request yet.' : 'Version ' + x.party.versions.length + ' submitted ' + x.party.statement?.submittedAt + '. If something needs to change, your adjuster will contact you.' }}
+      </p>
+    </div>
+  } @else if (x.party.cr && !x.party.cr.done) {
+    <section class="card">
+      <p class="muted intro-text">Hi {{ (x.party.name || 'there').split(' ')[0] }},</p>
+      <h1>Your adjuster has asked for a few changes</h1>
+      <div class="req-box">
+        <p class="intro-text">
+          “{{ x.party.cr.note }}”<br>
+          <span class="small muted">{{ x.claim.adj }}, {{ x.claim.brand }} · {{ x.party.cr.date }}</span>
+        </p>
+        <strong>What to update ({{ x.party.cr.items.length }})</strong>
+        <ul class="stack steps-list">
+          @for (it of x.party.cr.items; track it.label) {
+            <li><strong>⚑ {{ it.label }}</strong><br><span class="small muted">{{ it.note }}</span></li>
+          }
+        </ul>
+      </div>
+      <p class="muted intro-text">
+        Your previous answers are already filled in. Only change what’s needed, then sign again.
+        @if (x.party.cr.respondBy) { Please respond by <strong class="respond-by-date">{{ dmy(x.party.cr.respondBy) }}</strong>. }
+      </p>
+      <button class="btn pri start-button" (click)="start(true)">
+        Review and update <i class="bi bi-arrow-right"></i>
+      </button>
+    </section>
+  } @else {
+    <section class="card">
+      <p class="muted intro-text">Hi {{ (x.party.name || 'there').split(' ')[0] }},</p>
+      <h1>{{ x.party.reinit ? 'Please submit your statement again' : 'Tell us how the accident happened' }}</h1>
+      @if (x.party.reinit) {
+        <p class="intro-text">Your adjuster has asked for a new version of your statement for the accident on <strong>{{ x.claim.lossDate }}</strong>. Your previous answers are filled in so you can check and update them.</p>
+      } @else {
+        <p class="intro-text">{{ x.claim.brand }} is handling the claim for the accident on <strong>{{ x.claim.lossDate }}</strong> in {{ x.claim.suburb }} {{ x.claim.state }}. It takes about 10 minutes and your progress is saved.</p>
+        <div class="stack info-box">
+          <strong>Before you start</strong>
+          <span class="small">• Your vehicle’s rego. The other vehicle’s rego helps if you have it, but it’s optional.</span>
+          <span class="small">• Where the accident happened and which way each vehicle was going</span>
+          <span class="small">• Any photos, police report or dashcam footage (optional)</span>
+        </div>
+      }
+      <label class="row small consent">
+        <input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())">
+        <span>I’ve read the <a href="#" (click)="$event.preventDefault(); showNotice.set(!showNotice())">Privacy Collection Notice</a> and agree to {{ x.claim.brand }} collecting and using this information to manage the claim.</span>
+      </label>
+      @if (showNotice()) {
+        <div class="banner info small">We collect your account of the accident, vehicle details and evidence to assess and manage this claim, and may share it with other insurers and service providers involved. You can ask to access or correct it at any time.</div>
+      }
+      @if (err()) {
+        <span class="err" role="alert">Tick the box to agree to the Privacy Collection Notice.</span>
+      }
+      <button class="btn pri start-button" (click)="start(false)">
+        {{ resumed ? 'Continue where you left off' : 'Start' }} <i class="bi bi-arrow-right"></i>
+      </button>
+    </section>
+  }
+}

@@ -1,0 +1,117 @@
+<div class="breadcrumb-trail">
+  <span>Setup</span>
+  <span>/</span>
+  <span class="page-heading">Insurer group setup</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">Insurer Group Setup</h1>
+    <p class="page-header-text">Manage parent entities (Groups) and associated brand identities.</p>
+  </div>
+</div>
+
+<div class="tabs" role="tablist">
+  <button role="tab" [attr.aria-selected]="t() === 'ins'" (click)="t.set('ins'); form.set(null)">
+    <i class="bi bi-building"></i> Insured groups ({{ store.groups().ins.length }})
+  </button>
+  <button role="tab" [attr.aria-selected]="t() === 'tp'" (click)="t.set('tp'); form.set(null)">
+    <i class="bi bi-shield"></i> Third-party insurers ({{ store.groups().tp.length }})
+  </button>
+</div>
+
+<section class="card">
+  <div class="card-header-bar">
+    <h2>{{ t() === 'ins' ? 'Insured groups and brands' : 'Third-party insurers and brands' }}</h2>
+    <button class="btn pri sm pill" (click)="open(-1)">
+      <i class="bi bi-plus-lg"></i> Add {{ t() === 'ins' ? 'group' : 'insurer' }}
+    </button>
+  </div>
+
+  @if (form(); as f) {
+    <div class="card form-card">
+      <h3>{{ f.g > -1 ? 'Add brand to ' + list()[f.g].name : f.edit ? 'Edit' : 'Add ' + (t() === 'ins' ? 'group' : 'insurer') }}</h3>
+      <div class="row form-row">
+        <label class="fld group-name-field" [class.invalid]="err">
+          <span class="req">Name</span>
+          <input [(ngModel)]="f.name" maxlength="60">
+          @if (err) { <span class="err">{{ err }}</span> }
+        </label>
+        <label class="fld group-code-field">
+          Code
+          <input class="code-input" [(ngModel)]="f.code" maxlength="10">
+        </label>
+        <div class="row form-actions">
+          <button class="btn sm" (click)="form.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
+          <button class="btn pri sm" (click)="save()"><i class="bi bi-check2-circle"></i> {{ f.edit ? 'Save' : 'Add' }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="tbl-wrap table-flat">
+    <table>
+      <thead>
+        <tr>
+          <th>Group / Brand</th>
+          @if (t() === 'ins') { <th>Logo</th> }
+          <th>Code</th>
+          <th>Status</th>
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (g of list(); track g.name; let gi = $index) {
+          <tr class="form-card">
+            <td>
+              <span class="row page-heading0">
+                <i class="bi bi-folder-fill page-heading1"></i>
+                <strong>{{ g.name }}</strong>
+                <span class="chip s-ni page-heading2">{{ g.system ? 'system' : g.brands.length + ' brands' }}</span>
+              </span>
+            </td>
+            @if (t() === 'ins') { <td></td> }
+            <td class="mono page-heading3">{{ g.code }}</td>
+            <td>
+              <div class="row page-heading0">
+                <button class="switch" role="switch" [attr.aria-checked]="g.on" [attr.aria-label]="g.name + ' active'" [disabled]="g.system" (click)="toggle(gi)"></button>
+                <span class="small">{{ g.on ? 'Active' : 'Inactive' }}</span>
+              </div>
+            </td>
+            <td class="col-actions">
+              <div class="row page-heading4">
+                @if (!g.system) {
+                  <button class="btn sm" (click)="open(gi)"><i class="bi bi-plus-lg"></i> Add brand</button>
+                  <button class="btn sm edit" (click)="edit(gi)"><i class="bi bi-pencil"></i> Edit</button>
+                }
+              </div>
+            </td>
+          </tr>
+          @for (b of g.brands; track b.name; let bi = $index) {
+            <tr>
+              <td class="page-heading5" [style.text-decoration]="b.on ? '' : 'line-through'">
+                <i class="bi bi-arrow-return-right xs muted"></i> {{ b.name }}
+              </td>
+              @if (t() === 'ins') { <td class="small muted">{{ b.logo || 'No logo' }}</td> }
+              <td class="mono">{{ b.code }}</td>
+              <td>
+                <div class="row page-heading0">
+                  <button class="switch" role="switch" [attr.aria-checked]="b.on" [attr.aria-label]="b.name + ' active'" (click)="toggle(gi, bi)"></button>
+                  <span class="small">{{ b.on ? 'Active' : 'Inactive' }}</span>
+                </div>
+              </td>
+              <td class="col-actions">
+                <div class="row page-heading4">
+                  <button class="btn sm edit" (click)="edit(gi, bi)"><i class="bi bi-pencil-square"></i> Edit</button>
+                  @if (t() === 'ins') {
+                    <label class="btn sm"><i class="bi bi-upload"></i> Upload logo<input type="file" hidden accept=".png,.jpg,.jpeg,.svg" (change)="logo($event, gi, bi)"></label>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

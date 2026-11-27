@@ -1,0 +1,52 @@
+.consent {
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  padding: 12px 14px;
+}
+
+.consent input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.req-box {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Styles extracted from inline style attributes */
+.intro-text {
+  margin: 0;
+}
+
+.steps-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.respond-by-date {
+  color: var(--ink-strong);
+}
+
+.start-button {
+  align-self: flex-start;
+}
+
+.info-box {
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}

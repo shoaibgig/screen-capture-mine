@@ -1,0 +1,127 @@
+.layout {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.side {
+  width: 290px;
+  padding: 14px;
+  gap: 4px;
+}
+
+.grp {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-soft);
+  padding: 10px 8px 4px;
+}
+
+.lst {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 9px 10px;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.lst:hover:not(.on) {
+  background: var(--surface2);
+}
+
+.lst.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Styles extracted from inline style attributes */
+.page-heading {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.count-chip {
+  height: 20px;
+  font-size: 11px;
+}
+
+.lov-list-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.lock-icon {
+  color: var(--accent);
+}
+
+.table-flat {
+  box-shadow: none;
+}
+
+.col-order {
+  width: 100px;
+}
+
+.col-status {
+  width: 150px;
+}
+
+.col-actions {
+  width: 180px;
+  text-align: right;
+}
+
+.order-controls {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.page-heading0 {
+  font-weight: 500;
+}
+
+.page-heading1 {
+  gap: 8px;
+}
+
+.page-heading2 {
+  text-align: right;
+}
+
+.page-heading3 {
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.page-heading4 {
+  align-items: flex-start;
+}
+
+.page-heading5 {
+  flex: 1 1 260px;
+}
+
+.page-heading6 {
+  margin-top: 23px;
+}
+
+.page-heading7 {
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}

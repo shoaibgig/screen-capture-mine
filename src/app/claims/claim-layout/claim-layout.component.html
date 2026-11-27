@@ -1,0 +1,48 @@
+@if (c(); as c) {
+  <div class="breadcrumb-trail">
+    <a routerLink="/dashboard"><i class="bi bi-arrow-left"></i> Claims</a>
+    <span>/</span>
+    <span class="mono claim-file-number">{{ c.file }}</span>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <div class="row header-actions">
+        <h1 class="page-header-title mono">{{ c.file }}</h1>
+        <span class="chip s-in mono">{{ c.claim }}</span>
+      </div>
+      <p class="page-header-text">
+        {{ c.group }} · {{ c.brand }} · Insured rego <strong class="mono">{{ c.rego }}</strong> · {{ c.policy }} · Loss date {{ c.lossDate }} · Adjuster {{ c.adj }}
+      </p>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Claim sections">
+    <a routerLink="details" routerLinkActive="active">
+      <i class="bi bi-file-earmark-text"></i> Claim details
+    </a>
+    <a routerLink="scenecapture" routerLinkActive="active">
+      <i class="bi bi-camera"></i> SceneCapture
+    </a>
+    <a routerLink="diaries" routerLinkActive="active">
+      <i class="bi bi-calendar-check"></i> Diaries
+      @if (openDiaries()) {
+        <span class="chip s-in diaries-count-chip">{{ openDiaries() }}</span>
+      }
+    </a>
+    <a routerLink="files" routerLinkActive="active">
+      <i class="bi bi-folder2-open"></i> Files &amp; documents
+    </a>
+    <a aria-disabled="true" title="Coming in Phase 2">
+      <i class="bi bi-shield-check"></i> Liability analysis <span class="chip s-ni phase-chip">Phase 2</span>
+    </a>
+  </nav>
+
+  <router-outlet />
+} @else {
+  <div class="card empty">
+    <i class="bi bi-exclamation-circle muted placeholder-icon"></i>
+    <h2>Claim not found</h2>
+    <a class="btn pri sm pill" routerLink="/dashboard"><i class="bi bi-arrow-left"></i> Back to claims</a>
+  </div>
+}

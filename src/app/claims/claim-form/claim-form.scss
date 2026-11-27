@@ -1,0 +1,28 @@
+.tp {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  background: var(--surface2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Styles extracted from inline style attributes */
+.uppercase-input {
+  text-transform: uppercase;
+}
+
+.contact-summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.contact-grid {
+  margin-top: 10px;
+}
+
+.add-party-button {
+  align-self: flex-start;
+}

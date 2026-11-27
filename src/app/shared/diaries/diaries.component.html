@@ -1,0 +1,212 @@
+<section class="card diaries-card">
+  <div class="row diaries-header">
+    <div class="header-title-group">
+      <h2 class="diaries-title">Diaries</h2>
+      <span class="xs muted">{{ summary() }}</span>
+    </div>
+    @if (!claimId()) {
+      <label class="row small">
+        Type
+        <select class="inp type-select" [(ngModel)]="type">
+          <option value="">All</option>
+          <option>System</option>
+          <option>Manual</option>
+        </select>
+      </label>
+    }
+    <button class="btn pri sm pill" (click)="openAdd()">
+      <i class="bi bi-plus-lg"></i> Add diary
+    </button>
+  </div>
+
+  <div class="tabs diaries-tabs" role="tablist">
+    @for (t of tabs(); track t.k) {
+      <button role="tab" [attr.aria-selected]="tab() === t.k" (click)="tab.set(t.k)">{{ t.label }}</button>
+    }
+  </div>
+
+  <div class="tbl-wrap table-flat">
+    <table class="diaries-table">
+      <thead>
+        <tr>
+          <th>Due</th>
+          <th>Diary</th>
+          <th>Type</th>
+          @if (!claimId()) { <th>Claim</th> }
+          <th>Party</th>
+          <th>Owner</th>
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (x of list(); track x.id) {
+          <tr [style.background]="state(x) === 'Overdue' ? 'var(--err-soft)' : ''">
+            <td>
+              <strong>{{ dmy(x.due) }}</strong><br>
+              <span class="chip" [class]="'chip ' + cls(x)">{{ state(x) }}</span>
+            </td>
+            <td>
+              <strong>{{ x.title }}</strong>
+              @if (x.note) { <br><span class="xs muted">{{ x.note }}</span> }
+            </td>
+            <td class="small">
+              <strong>{{ x.type }} @if (x.type === 'System') { <i class="bi bi-lock-fill xs muted"></i> }</strong><br>
+              <span class="xs muted">{{ x.source }}</span>
+            </td>
+            @if (!claimId()) {
+              <td><a class="mono file-link" [routerLink]="['/claims', x.claimId, 'diaries']">{{ file(x.claimId) }}</a></td>
+            }
+            <td class="small">{{ x.party }}</td>
+            <td class="small">{{ x.owner }}</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button class="btn sm view" (click)="view.set(x)"><i class="bi bi-eye"></i> View</button>
+                @if (x.open) {
+                  <button class="btn sm pri ok" (click)="startDone(x)"><i class="bi bi-check-circle"></i> Complete</button>
+                  @if (x.type === 'Manual') {
+                    <button class="btn sm edit" (click)="startEdit(x)"><i class="bi bi-pencil-square"></i> Edit</button>
+                    <button class="btn sm danger danger" (click)="del.set(x)"><i class="bi bi-trash3"></i> Delete</button>
+                  }
+                } @else {
+                  <span class="xs muted">{{ x.outcome }}</span>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><div class="empty">No diaries here.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (form(); as f) {
+  <div class="overlay" (click)="form.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dfh" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2 id="dfh">{{ f.id ? 'Edit diary' : 'Add diary' }}</h2>
+        <button type="button" class="btn icon-btn" (click)="form.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      @if (!claimId() && !f.id) {
+        <label class="fld" [class.invalid]="fe.claim">
+          <span class="req">Claim</span>
+          <select [(ngModel)]="f.claimId">
+            <option value="">Select a claim</option>
+            @for (c of store.claims(); track c.id) {
+              <option [value]="c.id">{{ c.file }} · {{ c.claim }} · {{ c.rego }} · {{ c.parties[0].name }}</option>
+            }
+          </select>
+          @if (fe.claim) { <span class="err">{{ fe.claim }}</span> }
+        </label>
+      }
+      <label class="fld" [class.invalid]="fe.title">
+        <span class="req">What needs doing</span>
+        <input [(ngModel)]="f.title" maxlength="120" placeholder="e.g. Chase police report">
+        @if (fe.title) { <span class="err">{{ fe.title }}</span> }
+      </label>
+      <div class="grid2">
+        <label class="fld" [class.invalid]="fe.due"><span class="req">Due date</span><input type="date" [(ngModel)]="f.due" [min]="today">@if (fe.due) { <span class="err">{{ fe.due }}</span> }</label>
+        <label class="fld">Owner<select [(ngModel)]="f.owner">@for (u of owners(); track u) { <option>{{ u }}</option> }</select></label>
+        <label class="fld">Party (optional)<select [(ngModel)]="f.party"><option>—</option>@for (p of partiesOf(f.claimId); track p) { <option>{{ p }}</option> }</select></label>
+        @if (!f.id) { <label class="fld">Repeat<select [(ngModel)]="repeat"><option>Does not repeat</option><option>Weekly</option><option>Monthly</option></select></label> }
+      </div>
+      @if (f.id && (f.due || "") > origDue) {
+        <label class="fld" [class.invalid]="fe.reason"><span class="req">Reason for the new date</span><input [(ngModel)]="reason" maxlength="200" placeholder="e.g. Third party asked for more time">@if (fe.reason) { <span class="err">{{ fe.reason }}</span> }</label>
+      }
+      <label class="fld">Note (optional)<input [(ngModel)]="f.note" maxlength="500"></label>
+      <div class="row dialog-footer">
+        <button class="btn" (click)="form.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
+        <button class="btn pri" (click)="saveForm()"><i class="bi bi-check2-circle"></i> {{ f.id ? 'Save changes' : 'Add diary' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (done(); as x) {
+  <div class="overlay" (click)="done.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2>Complete “{{ x.title }}”</h2>
+        <button type="button" class="btn icon-btn" (click)="done.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <label class="fld" [class.invalid]="outErr">
+        <span class="req">Outcome</span>
+        <input [(ngModel)]="outcome" maxlength="300" placeholder="e.g. Police report received and uploaded">
+        @if (outErr) { <span class="err">Add a short outcome.</span> }
+      </label>
+      <div class="row dialog-footer">
+        <button class="btn" (click)="done.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
+        <button class="btn pri ok" (click)="complete()"><i class="bi bi-check-circle"></i> Complete diary</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (del(); as x) {
+  <div class="overlay" (click)="del.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2>Delete “{{ x.title }}”?</h2>
+        <button type="button" class="btn icon-btn" (click)="del.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <p class="small dialog-text">It’s removed from this claim and from everyone’s diary list. This can’t be undone.</p>
+      <div class="row dialog-footer">
+        <button class="btn" (click)="del.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
+        <button class="btn danger danger" (click)="remove(x)"><i class="bi bi-trash3"></i> Delete diary</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (view(); as x) {
+  <div class="overlay" (click)="view.set(null)"></div>
+  <aside class="drawer diary-drawer" role="dialog" aria-modal="true" aria-labelledby="dvh">
+    <header class="drawer-header">
+      <div class="drawer-header-top">
+        <span class="chip" [class]="'chip ' + cls(x)">{{ state(x) }}</span>
+        <button class="btn icon-btn" (click)="view.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <h2 id="dvh" class="drawer-title">{{ x.title }}</h2>
+      <span class="xs muted">Due {{ dmy(x.due) }} · {{ x.owner }}</span>
+    </header>
+
+    <div class="drawer-body">
+      <section class="drawer-section">
+        <h3 class="drawer-section-title">Details</h3>
+        <div class="kv details-grid">
+          <div><span>Type</span>{{ x.type }} @if (x.type === 'System') { <i class="bi bi-lock-fill xs muted"></i> }</div>
+          <div><span>Claim</span><a class="mono file-link" [routerLink]="['/claims', x.claimId, 'diaries']">{{ file(x.claimId) }}</a></div>
+          <div><span>Party</span>{{ x.party }}</div>
+          <div><span>Owner</span>{{ x.owner }}</div>
+          <div><span>Due</span>{{ dmy(x.due) }}</div>
+          <div><span>Source</span>{{ x.source }}</div>
+        </div>
+        @if (x.note) { <p class="small drawer-note"><strong>Note:</strong> {{ x.note }}</p> }
+      </section>
+
+      @if (x.type === 'System') {
+        <div class="banner info small"><i class="bi bi-lock-fill lock-icon"></i> Created by SceneCapture. It can’t be edited or deleted, and closes itself when the task is done.</div>
+      }
+
+      <section class="drawer-section">
+        <h3 class="drawer-section-title">History</h3>
+        <ol class="timeline small">
+          <li>{{ x.type === 'System' ? 'Created by SceneCapture · ' + x.source : 'Created · ' + x.source }}</li>
+          @for (h of x.hist; track $index) { <li>{{ h }}</li> }
+          @if (!x.open) { <li>{{ x.outcome }} · {{ x.by }}</li> }
+        </ol>
+      </section>
+    </div>
+
+    <footer class="drawer-footer">
+      <button class="btn" (click)="view.set(null)"><i class="bi bi-x-lg"></i> Close</button>
+      @if (x.open) {
+        <div class="drawer-footer-actions">
+          @if (x.type === 'Manual') { <button class="btn edit" (click)="startEdit(x); view.set(null)"><i class="bi bi-pencil-square"></i> Edit</button> }
+          <button class="btn pri ok" (click)="startDone(x); view.set(null)"><i class="bi bi-check-circle"></i> Complete</button>
+        </div>
+      }
+    </footer>
+  </aside>
+}

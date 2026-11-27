@@ -1,0 +1,71 @@
+.tree,
+.tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.tree {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  padding: 10px 12px;
+}
+
+/* Styles extracted from inline style attributes */
+.filter-bar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.search-field {
+  flex: 2 1 220px;
+}
+
+.filter-field {
+  flex: 1 1 140px;
+}
+
+.users-table {
+  min-width: 820px;
+}
+
+.col-actions {
+  text-align: right;
+}
+
+.role-chip {
+  margin-right: 4px;
+}
+
+.row-actions {
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.overlay-flush {
+  padding: 0;
+}
+
+.form-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+
+.filter-bar0 {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.filter-bar1 {
+  font-weight: 600;
+}
+
+.filter-bar2 {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}

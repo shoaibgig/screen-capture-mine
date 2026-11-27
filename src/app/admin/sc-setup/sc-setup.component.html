@@ -1,0 +1,207 @@
+<div class="breadcrumb-trail">
+  <span>Setup</span>
+  <span>/</span>
+  <span class="page-heading">SceneCapture setup</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">SceneCapture Setup</h1>
+    <p class="page-header-text">Configure message templates, delivery mode priorities, reminders, change requests, and system diaries.</p>
+  </div>
+</div>
+
+<section class="card mt-2">
+  <div class="card-header-bar"><h2>1. Message templates</h2></div>
+  <div class="row">
+    <label class="fld message-field">Message<select [(ngModel)]="kind" (ngModelChange)="load()"><option value="">First request</option><option value="FU|">Follow-up</option><option value="CR|">Change request</option></select></label>
+    <label class="fld recipient-field">Recipient<select [(ngModel)]="rec" (ngModelChange)="load()"><option>Insured</option><option>Third party</option></select></label>
+    <label class="fld channel-field">Channel<select [(ngModel)]="ch" (ngModelChange)="load()"><option>SMS</option><option>WhatsApp</option><option>Email</option></select></label>
+  </div>
+
+  <div class="row editor-layout">
+    <div class="stack editor-column">
+      <h3>Editing: {{ rec }} · {{ ch }} · {{ kindLabel() }} (draft)</h3>
+      @if (ch === 'SMS') {
+        <label class="fld">Sender ID<input [(ngModel)]="senderId" maxlength="11"><span class="hint">3–11 letters or numbers, registered with ACMA. Identifies your organisation (Spam Act 2003).</span></label>
+      }
+      @if (ch === 'Email') {
+        <label class="fld"><span class="req">Subject</span><input [(ngModel)]="subject" maxlength="150"></label>
+      }
+      <label class="fld" [class.invalid]="tErr">
+        <span class="req">Message</span>
+        <textarea class="message-textarea" #ta [(ngModel)]="text"></textarea>
+        <span class="hint">{{ counter() }}</span>
+        @if (tErr) { <span class="err">{{ tErr }}</span> }
+      </label>
+      <div class="row merge-fields">
+        <span class="small merge-fields-title">Insert merge field</span>
+        @for (m of merge(); track m) { <button class="btn sm pill" (click)="insert(ta, m)">{{ m }}</button> }
+      </div>
+      @if (ch === 'WhatsApp') {
+        <p class="xs muted page-heading0">WhatsApp templates must be approved by Meta. Publishing submits this version for approval (simulated: about 6 seconds).</p>
+      }
+      <div class="row">
+        <button class="btn" (click)="test()"><i class="bi bi-send"></i> Send test</button>
+        <span class="spacer"></span>
+        <button class="btn" (click)="publish('Draft')"><i class="bi bi-save"></i> Save draft</button>
+        <button class="btn pri" (click)="publish('Active')"><i class="bi bi-check-lg"></i> Publish as active version</button>
+      </div>
+    </div>
+
+    <div class="stack page-heading1">
+      <strong class="small">Preview (sample data)</strong>
+      <div class="phone">
+        <span class="xs muted page-heading2">{{ ch === 'SMS' ? senderId : ch === 'WhatsApp' ? 'Demo Insurer · WhatsApp' : 'Email' }}</span>
+        @if (ch === 'Email') { <span class="xs muted">Subject: {{ fill(subject) }}</span> }
+        <div class="bubble">{{ fill(text) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="page-heading3">Version history</h3>
+  <div class="tbl-wrap page-heading4">
+    <table>
+      <thead><tr><th>Version</th><th>Status</th><th>Message</th><th>Last edited</th><th class="page-heading5">Actions</th></tr></thead>
+      <tbody>
+        @for (v of history(); track v.n) {
+          <tr>
+            <td><strong>Version {{ v.n }}</strong></td>
+            <td><span class="chip" [class]="'chip ' + stCls(v.status)">{{ v.status }}</span></td>
+            <td class="small muted page-heading6">{{ v.text }}</td>
+            <td class="small">{{ v.by }}<br><span class="muted">{{ v.at }}</span></td>
+            <td class="page-heading5">
+              <div class="row page-heading7">
+                <button class="btn sm view" (click)="view(v)"><i class="bi bi-eye"></i> View</button>
+                <button class="btn sm dup" (click)="dup(v)"><i class="bi bi-files"></i> Duplicate</button>
+                @if (v.status === 'Draft' || v.status === 'Archived') {
+                  <button class="btn sm pri ok" (click)="setActive(v.n)"><i class="bi bi-toggle-on"></i> Set active</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5"><div class="empty">No versions yet. Write a message and save a draft or publish it.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="xs muted page-heading0">Only one version per message, recipient and channel can be active. Activating a version archives the current one.</p>
+</section>
+
+<section class="card mt-2">
+  <div class="card-header-bar"><h2>2. Mode preference</h2></div>
+  <fieldset class="stack page-heading8">
+    <legend class="page-heading9">Sending behaviour</legend>
+    <label class="row small"><input type="radio" name="beh" value="first" [(ngModel)]="mode.behaviour">First available channel only</label>
+    <label class="row small"><input type="radio" name="beh" value="all" [(ngModel)]="mode.behaviour">All available channels (same secure link on each)</label>
+  </fieldset>
+  <div class="grid2">
+    @for (r of recs; track r) {
+      <div class="card message-field0">
+        <h3>{{ r }}</h3>
+        @for (c of mode.order[r]; track c; let i = $index; let first = $first; let last = $last) {
+          <div class="row">
+            <span class="mono muted message-field1">{{ i + 1 }}</span>
+            <strong class="message-field2">{{ c }}</strong>
+            <button class="btn sm" [disabled]="first" (click)="mv(r, i, -1)" [attr.aria-label]="'Move ' + c + ' up'">↑</button>
+            <button class="btn sm" [disabled]="last" (click)="mv(r, i, 1)" [attr.aria-label]="'Move ' + c + ' down'">↓</button>
+            <button class="switch" role="switch" [attr.aria-checked]="mode.enabled[r + '|' + c]" [attr.aria-label]="c + ' for ' + r" (click)="mode.enabled[r + '|' + c] = !mode.enabled[r + '|' + c]"></button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+  <label class="row small"><input type="checkbox" [(ngModel)]="mode.flagFail">Flag unreachable parties on the dashboard and notify the file adjuster</label>
+  @if (modeErr) { <span class="err">{{ modeErr }}</span> }
+  <div class="row"><span class="spacer"></span><button class="btn pri" (click)="saveMode()"><i class="bi bi-check2-circle"></i> Save mode preference</button></div>
+</section>
+
+<section class="card mt-2">
+  <div class="card-header-bar"><h2>3. Follow-up reminders</h2></div>
+  <div class="grid2">
+    @for (k of fuKeys; track k) {
+      @let f = fu[k];
+      <div class="card message-field0">
+        <div class="row">
+          <h3 class="message-field3">{{ k === 'ins' ? 'Insured' : 'Third party' }}</h3>
+          <span class="small">{{ f.on ? 'On' : 'Off' }}</span>
+          <button class="switch" role="switch" [attr.aria-checked]="f.on" [attr.aria-label]="'Follow-ups for ' + (k === 'ins' ? 'insured' : 'third party')" (click)="f.on = !f.on"></button>
+        </div>
+        @if (f.on) {
+          <fieldset class="stack page-heading8">
+            <legend class="small message-field4">Frequency</legend>
+            <label class="row small"><input type="radio" [name]="'fq' + k" value="6h" [(ngModel)]="f.freq">Every 6 hours</label>
+            <label class="row small"><input type="radio" [name]="'fq' + k" value="12h" [(ngModel)]="f.freq">Every 12 hours</label>
+            <label class="row small"><input type="radio" [name]="'fq' + k" value="days" [(ngModel)]="f.freq">Every <input class="inp message-field5" type="number" min="1" max="14" [(ngModel)]="f.days" [disabled]="f.freq !== 'days'" aria-label="Days"> days</label>
+          </fieldset>
+          <label class="row small">Stop after <input class="inp message-field5" type="number" min="1" max="10" [(ngModel)]="f.max" aria-label="Maximum follow-ups"> follow-ups</label>
+          <label class="row small"><input type="checkbox" [(ngModel)]="f.notifyLast">Notify the file adjuster when the last follow-up goes unanswered</label>
+        } @else {
+          <span class="small muted">No follow-ups are sent.</span>
+        }
+      </div>
+    }
+  </div>
+  <div class="card message-field0">
+    <label class="row small message-field4"><input type="checkbox" [(ngModel)]="fu.quiet">Pause follow-ups during quiet hours (all parties, party’s local time)</label>
+    @if (fu.quiet) {
+      <div class="row">
+        <label class="fld">From<input type="time" [(ngModel)]="fu.qFrom"></label>
+        <label class="fld">To<input type="time" [(ngModel)]="fu.qTo"></label>
+        <label class="fld">Days<select [(ngModel)]="fu.qDays"><option>Every day</option><option>Weekdays only</option><option>Weekends and public holidays</option></select></label>
+      </div>
+    }
+  </div>
+  @if (fuErr) { <span class="err" role="alert">{{ fuErr }}</span> }
+  <div class="row"><span class="spacer"></span><button class="btn pri" (click)="saveFu()"><i class="bi bi-check2-circle"></i> Save follow-up settings</button></div>
+</section>
+
+<section class="card mt-2">
+  <div class="row">
+    <h2 class="message-field3">4. Change requests</h2>
+    <span class="small">{{ store.setup().allowCR ? 'On' : 'Off' }}</span>
+    <button class="switch" role="switch" [attr.aria-checked]="store.setup().allowCR" aria-label="Allow adjusters to request changes" (click)="toggleCR()"></button>
+  </div>
+  <p class="small muted page-heading0">
+    <strong class="message-field6">Allow adjusters to request changes.</strong> When off, adjusters can’t flag sections or send change requests; a received statement can only be approved, or re-initiated so the party submits a new version. Change request messages are set up in section 1 (Message: Change request).
+  </p>
+</section>
+
+<section class="card mt-2">
+  <div class="card-header-bar"><h2>5. System diaries</h2></div>
+  <p class="small muted page-heading0">Created from SceneCapture notifications and events. They can’t be edited or deleted and close themselves when the task is done.</p>
+  <div class="tbl-wrap page-heading4">
+    <table>
+      <thead><tr><th>Notification or event</th><th>Create this diary</th><th>Due in (days)</th><th>Owner</th><th>Status</th></tr></thead>
+      <tbody>
+        @for (r of rules; track r.key) {
+          <tr>
+            <td><strong>{{ r.ev }}</strong><br><span class="xs muted">{{ r.kind }}</span></td>
+            <td>{{ r.title }}</td>
+            <td><input class="inp message-field7" type="number" min="1" max="30" [(ngModel)]="r.days" [attr.aria-label]="'Days for ' + r.title"></td>
+            <td class="small">File adjuster</td>
+            <td><button class="switch" role="switch" [attr.aria-checked]="r.on" [attr.aria-label]="r.title" (click)="r.on = !r.on"></button></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="row"><span class="spacer"></span><button class="btn pri" (click)="saveRules()"><i class="bi bi-check2-circle"></i> Save diary rules</button></div>
+</section>
+
+@if (viewing(); as v) {
+  <div class="overlay" (click)="viewing.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2>Version {{ v.n }} · {{ v.status }}</h2>
+        <button type="button" class="btn icon-btn" (click)="viewing.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      @if (v.subject) { <p class="small page-heading0"><strong>Subject:</strong> {{ v.subject }}</p> }
+      <div class="bubble">{{ v.text }}</div>
+      <div class="row message-field8">
+        <button class="btn" (click)="viewing.set(null)"><i class="bi bi-x-lg"></i> Close</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,39 @@
+  @if (editable()) {
+    <fieldset class="chips types"><legend class="lg" [class.req]="required()">Type of vehicle</legend>
+      @for (k of kinds; track k) {
+        <button type="button" [attr.aria-pressed]="v().kind === k" (click)="setKind(k)"><span [innerHTML]="icon(k) | safeHtml"></span>{{ k }}</button>
+      }
+    </fieldset>
+    <span class="lg" [class.req]="required()">Where was it damaged?</span>
+    <span class="hint">Tap the vehicle where it was hit, then describe the damage in your own words.</span>
+  }
+  <div class="wrap" [class.ro]="!editable()">
+    <div class="img">
+      <span class="front">▲ FRONT</span>
+      <div class="pic">
+        <button type="button" class="tap" [disabled]="!editable()" (click)="tap($event)" [attr.aria-label]="v().kind + ' seen from above. Tap to add a damage point. ' + v().pins.length + ' points added.'">
+          <svg viewBox="0 0 200 360" aria-hidden="true" [innerHTML]="svgBody() | safeHtml"></svg>
+        </button>
+        @for (p of v().pins; track $index) {
+          <button type="button" class="pin" [class.open]="editing() === $index" [style.left.%]="p.x" [style.top.%]="p.y" (click)="open($index)" [disabled]="!editable()" [attr.aria-label]="'Damage point ' + ($index + 1) + ': ' + (p.text || 'not described')">{{ $index + 1 }}</button>
+        }
+      </div>
+    </div>
+    <div class="side">
+      @if (editable() && editing() !== null) {
+        <div class="editor" role="group" [attr.aria-label]="'Describe damage point ' + (editing()! + 1)">
+          <label class="fld">Damage at point {{ editing()! + 1 }}<textarea [(ngModel)]="draft" placeholder="e.g. Dented bumper, smashed headlight" maxlength="200"></textarea></label>
+          @if (err()) { <span class="err" role="alert">Describe the damage, or remove this point.</span> }
+          <div class="row"><button type="button" class="btn sm danger" (click)="remove()"><i class="bi bi-trash3"></i> Remove</button><button type="button" class="btn sm pri spacer" (click)="save()"><i class="bi bi-check2-circle"></i> Save</button></div>
+        </div>
+      }
+      <strong class="small">{{ editable() ? 'Damage points' : 'Damage described by the party' }} ({{ v().pins.length }})</strong>
+      @if (!v().pins.length) { <span class="hint">No damage marked yet.</span> }
+      <ol>
+        @for (p of v().pins; track $index) {
+          <li><span class="n">{{ $index + 1 }}</span><span [class.muted]="!p.text">{{ p.text ? (editable() ? p.text : '“' + p.text + '”') : 'Not described yet' }}</span>
+            @if (editable()) { <button type="button" class="btn sm spacer edit" (click)="open($index)"><i class="bi bi-pencil-square"></i> Edit</button> }</li>
+        }
+      </ol>
+    </div>
+  </div>

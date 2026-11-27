@@ -1,0 +1,25 @@
+.tick {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+/* Styles extracted from inline style attributes */
+.summary-card {
+  align-items: flex-start;
+}
+
+.thank-you-text {
+  margin: 0;
+}
+
+.summary-grid {
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}

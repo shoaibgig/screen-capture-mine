@@ -1,0 +1,87 @@
+.wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #eef2ff 0%, #f9fafc 55%, #eef4ff 100%);
+}
+
+.panel {
+  width: min(460px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(30, 41, 59, 0.08);
+  overflow: hidden;
+}
+
+.panel-accent {
+  height: 5px;
+  width: 100%;
+  background: linear-gradient(90deg, #377dff, #7c5cff, #377dff);
+}
+
+.panel-body {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.brand-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sc-logo-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #377dff, #2c6ae0);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+}
+
+.demo {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+/* Styles extracted from inline style attributes */
+.brand-name {
+  font-size: 1.05rem;
+}
+
+.intro-text {
+  margin: 0;
+}
+
+.submit-button {
+  min-height: 44px;
+}
+
+.link-button {
+  justify-content: space-between;
+}
+
+.link-icon {
+  color: var(--accent);
+}
+
+.status-chip {
+  height: 20px;
+}
+
+.footer-row {
+  justify-content: center;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.back-link {
+  font-weight: 600;
+}

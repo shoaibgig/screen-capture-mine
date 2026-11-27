@@ -1,0 +1,125 @@
+<div class="breadcrumb-trail">
+  <span>Setup</span>
+  <span>/</span>
+  <span class="page-heading">LOV setup</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">LOV Setup</h1>
+    <p class="page-header-text">
+      Values shown in dropdowns and option chips across claims and the party portal. Inactive values stay on existing records but can’t be chosen for new ones.
+    </p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="card side" aria-label="Value lists">
+    <input class="inp" type="search" placeholder="Search lists" [(ngModel)]="q">
+    @for (g of ['Claim', 'Party form']; track g) {
+      <span class="grp">{{ g }}</span>
+      @for (l of lists(g); track l.key) {
+        <button class="lst" [class.on]="sel() === l.key" (click)="pick(l.key)">
+          <span>
+            {{ l.name }}
+            @if (l.locked) { <i class="bi bi-lock-fill xs muted"></i> }
+          </span>
+          <span class="chip s-ni count-chip">{{ active(l) }} active</span>
+        </button>
+      }
+    }
+  </nav>
+
+  @if (cur(); as l) {
+    <section class="card lov-list-card">
+      <div class="card-header-bar">
+        <div>
+          <h2>{{ l.name }}</h2>
+          <span class="small muted">Used in {{ l.used }}</span>
+        </div>
+        <button class="btn sm pill" (click)="sortAz()" [disabled]="l.locked">
+          <i class="bi bi-sort-alpha-down"></i> Sort A–Z
+        </button>
+      </div>
+
+      @if (l.locked) {
+        <div class="banner info small">
+          <i class="bi bi-lock-fill lock-icon"></i>
+          System list. These values are fixed and can’t be edited.
+        </div>
+      }
+
+      <div class="tbl-wrap table-flat">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-order">Order</th>
+              <th>Value</th>
+              <th class="col-status">Status</th>
+              <th>In use</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of l.values; track $index; let i = $index; let first = $first; let last = $last) {
+              <tr>
+                <td>
+                  <div class="row order-controls">
+                    <button class="btn sm" (click)="move(i, -1)" [disabled]="first || l.locked" [attr.aria-label]="'Move ' + v.label + ' up'">↑</button>
+                    <button class="btn sm" (click)="move(i, 1)" [disabled]="last || l.locked" [attr.aria-label]="'Move ' + v.label + ' down'">↓</button>
+                  </div>
+                </td>
+                <td>
+                  @if (editing() === i) {
+                    <input class="inp" [(ngModel)]="editText" maxlength="40" aria-label="Edit value">
+                  } @else {
+                    <span class="page-heading0" [style.text-decoration]="v.on ? '' : 'line-through'" [class.muted]="!v.on">{{ v.label }}</span>
+                  }
+                </td>
+                <td>
+                  <div class="row page-heading1">
+                    <button class="switch" role="switch" [attr.aria-checked]="v.on" [attr.aria-label]="v.label + ' active'" (click)="toggle(i)" [disabled]="l.locked"></button>
+                    <span class="small">{{ v.on ? 'Active' : 'Inactive' }}</span>
+                  </div>
+                </td>
+                <td class="small muted">{{ v.use ? v.use + ' records' : 'Not used' }}</td>
+                <td class="page-heading2">
+                  <div class="row page-heading3">
+                    @if (editing() === i) {
+                      <button class="btn sm pri" (click)="saveEdit(i)"><i class="bi bi-check-lg"></i> Done</button>
+                    } @else {
+                      <button class="btn sm edit" (click)="startEdit(i)" [disabled]="l.locked"><i class="bi bi-pencil-square"></i> Edit</button>
+                    }
+                    <button class="btn sm danger" (click)="del(i)" [disabled]="v.use > 0 || l.locked" [title]="v.use ? 'Values in use can be made inactive but not deleted' : ''">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (!l.locked) {
+        <div class="row page-heading4">
+          <label class="fld page-heading5" [class.invalid]="err">
+            New value
+            <input [(ngModel)]="draft" maxlength="40" placeholder="e.g. Railway crossing">
+            @if (err) { <span class="err">{{ err }}</span> }
+          </label>
+          <button class="btn pri sm pill page-heading6" (click)="add()">
+            <i class="bi bi-plus-lg"></i> Add value
+          </button>
+        </div>
+      }
+
+      <div class="stack page-heading7">
+        <strong class="small">Preview</strong>
+        <div class="row">
+          @for (v of l.values; track $index) {
+            @if (v.on) { <span class="pill">{{ v.label }}</span> }
+          }
+        </div>
+      </div>
+    </section>
+  }
+</div>

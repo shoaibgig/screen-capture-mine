@@ -1,0 +1,79 @@
+@if (c(); as c) {
+  @if (!editing()) {
+    <div class="row p-2">
+      <span class="small muted header-note">
+        <i class="bi bi-clock"></i> Created {{ c.created }} · Last updated {{ c.updated }}
+      </span>
+      <button class="btn sm pill edit" (click)="edit()">
+        <i class="bi bi-pencil"></i> Edit details
+      </button>
+    </div>
+
+    <section class="card mb-2">
+      <div class="card-header-bar"><h2>1. Insurer party</h2></div>
+      <div class="kv">
+        <div><span>Claim number</span><strong class="mono">{{ c.claim }}</strong></div>
+        <div><span>File #</span><strong class="mono">{{ c.file }}</strong></div>
+        <div><span>Group / Brand</span>{{ c.group }} · {{ c.brand }}</div>
+        <div><span>Insured</span>{{ c.parties[0].name }}</div>
+        <div><span>Insured rego</span><strong class="mono">{{ c.rego }}</strong></div>
+        <div><span>Email</span>{{ c.parties[0].email || '—' }}</div>
+        <div><span>Mobile</span>{{ c.parties[0].mobile || '—' }}</div>
+      </div>
+    </section>
+
+    <section class="card mb-2">
+      <div class="card-header-bar"><h2>2. File adjuster</h2></div>
+      <div class="kv">
+        <div><span>Name</span>{{ c.adj }}</div>
+        <div><span>Email</span>{{ c.adjEmail }}</div>
+        <div><span>Contact</span>{{ c.adjPhone }}</div>
+      </div>
+    </section>
+
+    <section class="card mb-2">
+      <div class="card-header-bar"><h2>3. Loss details</h2></div>
+      <div class="kv">
+        <div><span>Loss date</span>{{ c.lossDate }}</div>
+        <div><span>Claim status</span><span class="chip s-open">{{ c.status }}</span></div>
+        <div><span>Policy type</span>{{ c.policy }}</div>
+        <div><span>Location</span>{{ c.suburb }} {{ c.state }} {{ c.postcode }}</div>
+      </div>
+    </section>
+
+    <section class="card mb-2">
+      <div class="card-header-bar"><h2>4. Third parties</h2></div>
+      @for (p of c.parties.slice(1); track p.id) {
+        <div class="kv kv-section">
+          <div><span>{{ p.role }}</span>{{ p.name || 'Name unknown' }} · <strong class="mono">{{ p.rego }}</strong></div>
+          <div><span>Insurer</span>{{ p.group || '—' }} {{ p.brand ? '· ' + p.brand : '' }}</div>
+          <div><span>Email</span>{{ p.email || '—' }}</div>
+          <div><span>Mobile</span>{{ p.mobile || '—' }}</div>
+          <div><span>Their adjuster (reference)</span>{{ p.adjName || '—' }} {{ p.adjEmail }}</div>
+        </div>
+      } @empty {
+        <p class="muted small empty-text">No third parties.</p>
+      }
+    </section>
+
+    <section class="card mb-2">
+      <div class="card-header-bar"><h2>Change log</h2></div>
+      <ul class="small muted notes-list">
+        @for (l of c.log.slice(0, 10); track $index) {
+          <li>{{ l }}</li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <div class="banner info small m-2">
+      <i class="bi bi-info-circle-fill info-icon"></i>
+      Changes are logged against the claim. Updating contact details doesn’t resend a request.
+    </div>
+    <sc-claim-form [(f)]="form" [e]="errors()" [editMode]="true" />
+    <div class="row m-2">
+      <span class="spacer"></span>
+      <button class="btn" (click)="editing.set(false)"><i class="bi bi-x-lg"></i> Cancel</button>
+      <button class="btn pri" (click)="save()"><i class="bi bi-check-lg"></i> Save changes</button>
+    </div>
+  }
+}

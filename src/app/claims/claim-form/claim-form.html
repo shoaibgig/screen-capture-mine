@@ -1,0 +1,75 @@
+@if (errCount()) {
+  <div class="banner err" role="alert" tabindex="-1">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <strong>{{ errCount() }} field{{ errCount() > 1 ? 's need' : ' needs' }} fixing.</strong> Check the highlighted fields.
+  </div>
+}
+<section class="card mb-2">
+  <div class="card-header-bar"><h2>1. Insurer party</h2></div>
+  <div class="grid3">
+    <label class="fld" [class.invalid]="e()['claim']"><span class="req">Claim number</span><input [(ngModel)]="f().claim" [readonly]="editMode()" maxlength="20" placeholder="e.g. CLM-10482">@if (e()['claim']) { <span class="err">{{ e()['claim'] }}</span> } @else { <span class="hint">{{ editMode() ? 'Locked after creation.' : 'Must be unique. File # is created on save.' }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['group']"><span class="req">Insurer group</span><select [(ngModel)]="f().group" (ngModelChange)="f().brand = ''"><option value="">Select</option>@for (g of store.groupsOn('ins'); track g) { <option>{{ g }}</option> }</select>@if (e()['group']) { <span class="err">{{ e()['group'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['brand']"><span class="req">Brand</span><select [(ngModel)]="f().brand" [disabled]="!f().group"><option value="">{{ f().group ? 'Select' : 'Select group first' }}</option>@for (b of store.brandsOf('ins', f().group); track b) { <option>{{ b }}</option> }</select>@if (e()['brand']) { <span class="err">{{ e()['brand'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['insName']"><span class="req">Insured name</span><input [(ngModel)]="f().insName" maxlength="100">@if (e()['insName']) { <span class="err">{{ e()['insName'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['insRego']"><span class="req">Insured rego</span><input class="uppercase-input" [(ngModel)]="f().insRego" maxlength="7">@if (e()['insRego']) { <span class="err">{{ e()['insRego'] }}</span> }</label>
+    <label class="fld">Rego state (optional)<select [(ngModel)]="f().regoState"><option value="">Select</option>@for (s of states; track s) { <option>{{ s }}</option> }</select></label>
+    <label class="fld" [class.invalid]="e()['insEmail']">Insured email<input type="email" [(ngModel)]="f().insEmail">@if (e()['insEmail']) { <span class="err">{{ e()['insEmail'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['insMobile']">Insured mobile<input [(ngModel)]="f().insMobile" inputmode="tel" placeholder="04xx xxx xxx">@if (e()['insMobile']) { <span class="err">{{ e()['insMobile'] }}</span> } @else { <span class="hint">Email or mobile is required.</span> }</label>
+  </div>
+</section>
+
+<section class="card mb-2">
+  <div class="card-header-bar"><h2>2. File adjuster</h2></div>
+  <div class="grid3">
+    <label class="fld" [class.invalid]="e()['adj']"><span class="req">Name</span><input [(ngModel)]="f().adj">@if (e()['adj']) { <span class="err">{{ e()['adj'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['adjEmail']"><span class="req">Email</span><input type="email" [(ngModel)]="f().adjEmail">@if (e()['adjEmail']) { <span class="err">{{ e()['adjEmail'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['adjPhone']"><span class="req">Contact number</span><input [(ngModel)]="f().adjPhone" inputmode="tel">@if (e()['adjPhone']) { <span class="err">{{ e()['adjPhone'] }}</span> }</label>
+  </div>
+</section>
+
+<section class="card mb-2">
+  <div class="card-header-bar"><h2>3. Loss details</h2></div>
+  <div class="grid3">
+    <label class="fld" [class.invalid]="e()['lossDate']"><span class="req">Loss date</span><input type="date" [(ngModel)]="f().lossDate" [max]="today">@if (e()['lossDate']) { <span class="err">{{ e()['lossDate'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['status']"><span class="req">Claim status</span><select [(ngModel)]="f().status">@for (s of store.lovOn('cstatus'); track s) { <option>{{ s }}</option> }</select></label>
+    <label class="fld" [class.invalid]="e()['policy']"><span class="req">Policy type</span><select [(ngModel)]="f().policy"><option value="">Select</option>@for (s of store.lovOn('policy'); track s) { <option>{{ s }}</option> }</select>@if (e()['policy']) { <span class="err">{{ e()['policy'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['state']"><span class="req">State</span><select [(ngModel)]="f().state" (ngModelChange)="f().suburb = ''; f().postcode = ''"><option value="">Select</option>@for (s of states; track s) { <option>{{ s }}</option> }</select></label>
+    <label class="fld" [class.invalid]="e()['suburb']"><span class="req">Suburb / City</span><select [(ngModel)]="f().suburb" (ngModelChange)="pc()" [disabled]="!f().state"><option value="">{{ f().state ? 'Select' : 'Select state first' }}</option>@for (s of subs(); track s[0]) { <option [value]="s[0]">{{ s[0] }}</option> }</select>@if (e()['suburb']) { <span class="err">{{ e()['suburb'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['postcode']"><span class="req">Postcode</span><input [(ngModel)]="f().postcode" maxlength="4" inputmode="numeric">@if (e()['postcode']) { <span class="err">{{ e()['postcode'] }}</span> } @else { <span class="hint">Filled from the suburb.</span> }</label>
+  </div>
+</section>
+
+<section class="card mb-2">
+  <div class="card-header-bar"><h2>4. Third parties</h2></div>
+  @for (t of f().tps; track $index; let i = $index) {
+    <div class="tp">
+      <div class="row">
+        <h3>Third party {{ i + 1 }}</h3>
+        @if (t.locked) {
+          <span class="chip s-ni xs">Request sent · can’t be removed</span>
+        } @else {
+          <button class="btn sm danger spacer" (click)="f().tps.splice(i, 1)"><i class="bi bi-trash"></i> Remove</button>
+        }
+      </div>
+      <div class="grid3">
+        <label class="fld">Group name<select [(ngModel)]="t.group" (ngModelChange)="t.brand = ''"><option value="">Select or leave blank</option>@for (g of store.groupsOn('tp'); track g) { <option>{{ g }}</option> }</select></label>
+        <label class="fld">Brand name<select [(ngModel)]="t.brand" [disabled]="!t.group"><option value="">Select</option>@for (b of store.brandsOf('tp', t.group); track b) { <option>{{ b }}</option> }</select></label>
+        <label class="fld" [class.invalid]="e()['tp' + i + 'rego']"><span class="req">Third party rego</span><input class="uppercase-input" [(ngModel)]="t.rego" maxlength="7">@if (e()['tp' + i + 'rego']) { <span class="err">{{ e()['tp' + i + 'rego'] }}</span> }</label>
+        <label class="fld">Name<input [(ngModel)]="t.name"></label>
+        <label class="fld" [class.invalid]="e()['tp' + i + 'email']">Email<input type="email" [(ngModel)]="t.email">@if (e()['tp' + i + 'email']) { <span class="err">{{ e()['tp' + i + 'email'] }}</span> }</label>
+        <label class="fld" [class.invalid]="e()['tp' + i + 'mobile']">Mobile<input [(ngModel)]="t.mobile" inputmode="tel">@if (e()['tp' + i + 'mobile']) { <span class="err">{{ e()['tp' + i + 'mobile'] }}</span> }</label>
+      </div>
+      <details>
+        <summary class="small contact-summary">Adjuster / carrier contact (reference only)</summary>
+        <div class="grid3 contact-grid">
+          <label class="fld">Adjuster name<input [(ngModel)]="t.adjName"></label>
+          <label class="fld">Adjuster email<input [(ngModel)]="t.adjEmail"></label>
+          <label class="fld">Adjuster contact<input [(ngModel)]="t.adjPhone"></label>
+        </div>
+      </details>
+    </div>
+  }
+  <button class="btn sm pill add-party-button" (click)="f().tps.push(blankTp())" [disabled]="f().tps.length >= 7">
+    <i class="bi bi-plus-lg"></i> Add another third party
+  </button>
+</section>

@@ -1,0 +1,7 @@
+  <div class="dg">
+    <div class="frame" [innerHTML]="svg() | safeHtml"></div>
+    <div class="row actions-row">
+      <button class="btn sm pri" (click)="replay()" [disabled]="playing()">{{ playing() ? 'Playing…' : (played() ? '↺ Replay' : '▶ Play') }}</button>
+      <span class="xs muted">{{ label() }} · not to scale</span>
+    </div>
+  </div>

@@ -1,0 +1,115 @@
+<div class="layout">
+  <nav class="card tree" aria-label="Folders">
+    <button class="lnk" [class.on]="!path().length" (click)="path.set([])">
+      <i class="bi bi-folder-fill folder-icon"></i> Claim folder
+    </button>
+    @for (f of folders(); track f.name) {
+      <button class="lnk sub" [class.on]="path()[0] === f.name" (click)="path.set([f.name])">
+        <i class="folder-icon" [class]="f.system ? 'bi bi-lock-fill muted' : 'bi bi-folder'"></i> {{ f.name }}
+      </button>
+    }
+  </nav>
+
+  <section class="card files-card">
+    <div class="breadcrumb-trail">
+      <button class="btn ghost xs" (click)="path.set([])">Claim folder</button>
+      @for (s of path(); track $index) {
+        <span>/</span>
+        <button class="btn ghost xs" (click)="path.set(path().slice(0, $index + 1))">{{ s }}</button>
+      }
+    </div>
+
+    <div class="row">
+      <button class="btn sm pill" (click)="newFolder()" [disabled]="ro()">
+        <i class="bi bi-folder-plus"></i> New folder
+      </button>
+      <label class="btn sm pri pill" [class.dis]="ro()">
+        <i class="bi bi-upload"></i> Upload files
+        <input type="file" multiple hidden [disabled]="ro()" (change)="upload($event)">
+      </label>
+      @if (ro()) {
+        <span class="chip s-ni"><i class="bi bi-lock-fill"></i> System folder · view and download only</span>
+      }
+      <input class="inp spacer search-input" type="search" placeholder="Search this folder" [(ngModel)]="q">
+    </div>
+
+    <div class="tbl-wrap table-flat" (dragover)="$event.preventDefault()" (drop)="dropFiles($event)">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Modified</th><th>Modified by</th><th>Size</th><th class="col-actions">Actions</th></tr>
+        </thead>
+        <tbody>
+          @for (it of items(); track it.name) {
+            <tr>
+              <td>
+                @if (it.folder) {
+                  <button class="btn ghost sm" (click)="path.set([...path(), it.name])">
+                    <i class="bi bi-folder-fill folder-icon"></i> {{ it.name }}
+                  </button>
+                } @else {
+                  <span class="row file-name-cell">
+                    <i class="bi bi-file-earmark-text file-icon"></i>
+                    <span>{{ it.name }}</span>
+                  </span>
+                }
+              </td>
+              <td class="small muted">{{ it.date || '—' }}</td>
+              <td class="small">{{ it.by }}</td>
+              <td class="small muted">{{ it.size || '—' }}</td>
+              <td class="col-actions">
+                <div class="row-actions">
+                  @if (!it.folder) {
+                    <button class="btn sm view" (click)="toast.show('Demo: ' + it.name + ' would download.', 'info')">
+                      <i class="bi bi-download"></i> Download
+                    </button>
+                  }
+                  @if (!ro() && !it.system) {
+                    <button class="btn sm edit" (click)="rename(it)"><i class="bi bi-pencil"></i> Rename</button>
+                    <button class="btn sm danger danger" (click)="del(it)"><i class="bi bi-trash3"></i> Delete</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">
+                <div class="empty">
+                  <i class="bi bi-folder2-open muted empty-icon"></i>
+                  <span>{{ ro() ? 'Nothing here yet. Statements appear here when parties submit.' : 'This folder is empty. Upload files or drag them here.' }}</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+@if (dialog(); as d) {
+  <div class="overlay" (click)="closeDialog()">
+    <div class="modal dialog-modal" role="dialog" aria-modal="true" aria-labelledby="fdh" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2 id="fdh">{{ d.kind === 'new' ? 'New folder' : d.kind === 'rename' ? 'Rename ' + (d.it!.folder ? 'folder' : 'file') : 'Delete ' + (d.it!.folder ? 'folder' : 'file') + '?' }}</h2>
+        <button type="button" class="btn icon-btn" (click)="closeDialog()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      @if (d.kind === 'delete') {
+        <p class="small dialog-text">“{{ d.it!.name }}” will be removed from this claim{{ d.it!.folder ? ', along with everything inside it' : '' }}. This can’t be undone.</p>
+        <div class="row dialog-footer">
+          <button class="btn" (click)="closeDialog()"><i class="bi bi-x-lg"></i> Cancel</button>
+          <button class="btn danger" (click)="confirmDelete()"><i class="bi bi-trash3"></i> Delete</button>
+        </div>
+      } @else {
+        <label class="fld" [class.invalid]="nameErr">
+          <span class="req">{{ d.kind === 'new' ? 'Folder name' : 'New name' }}</span>
+          <input autofocus [(ngModel)]="name" (ngModelChange)="nameErr = ''" (keydown.enter)="saveName()" maxlength="120" [placeholder]="d.kind === 'new' ? 'e.g. Photos' : ''">
+          @if (nameErr) { <span class="err">{{ nameErr }}</span> }
+        </label>
+        <div class="row dialog-footer">
+          <button class="btn" (click)="closeDialog()"><i class="bi bi-x-lg"></i> Cancel</button>
+          <button class="btn pri" (click)="saveName()"><i class="bi bi-check2-circle"></i> {{ d.kind === 'new' ? 'Create folder' : 'Save' }}</button>
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,51 @@
+<main class="wrap">
+  <section class="panel">
+    <div class="panel-accent"></div>
+    <div class="panel-body">
+      <div class="brand-head">
+        <span class="sc-logo-pill" aria-hidden="true">SC</span>
+        <div>
+          <strong class="brand-name">SceneCapture</strong>
+          <div class="xs muted">Accident statement portal</div>
+        </div>
+      </div>
+
+      <h1>Open your accident statement</h1>
+      <p class="muted small intro-text">
+        Use the link in the text or email we sent you. If you can’t click it, enter the access code at the end of the link.
+      </p>
+
+      <form class="stack" (ngSubmit)="open()">
+        <label class="fld" [class.invalid]="err">
+          <span>Access code</span>
+          <input name="code" [(ngModel)]="code" placeholder="e.g. ins-231" autocomplete="off">
+        </label>
+        @if (err) {
+          <p class="err intro-text" role="alert"><i class="bi bi-exclamation-circle"></i> {{ err }}</p>
+        }
+        <button class="btn pri submit-button" type="submit">
+          Open statement <i class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+
+      <div class="demo stack">
+        <strong class="small">Demo links (requests sent to parties)</strong>
+        @for (l of links(); track l.token) {
+          <a class="btn sm link-button" [routerLink]="['/party', l.token]">
+            <span><i class="bi bi-link-45deg link-icon"></i> {{ l.label }}</span>
+            <span class="chip s-in status-chip">{{ l.status }}</span>
+          </a>
+        }
+        @if (!links().length) {
+          <span class="hint">No requests have been sent yet. Initiate one from the adjuster dashboard.</span>
+        }
+      </div>
+
+      <div class="row footer-row">
+        <a routerLink="/login" class="small back-link">
+          <i class="bi bi-arrow-left"></i> Staff sign in
+        </a>
+      </div>
+    </div>
+  </section>
+</main>

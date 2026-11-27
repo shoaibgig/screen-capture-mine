@@ -1,0 +1,133 @@
+<div class="login-split">
+  <!-- Left Brand Section (Claim Match Design) -->
+  <div class="login-brand-section">
+    <div class="brand-blob brand-blob-1"></div>
+    <div class="brand-blob brand-blob-2"></div>
+    <div class="brand-grid-overlay"></div>
+
+    <div class="login-brand-content">
+      <div class="brand-logo-wrap">
+        <img src="assets/svg/logos/gigaforce-Logo-new.webp" alt="Gigaforce" class="gigaforce-logo" />
+      </div>
+
+      <h2 class="login-brand-header">
+        Capturing accident statements &amp; scene diagrams, automatically.
+      </h2>
+
+      <div class="brand-feature-list">
+        <div class="brand-feature-item">
+          <div class="brand-feature-icon"><i class="bi bi-check-lg"></i></div>
+          <span class="item-desc">Guided mobile &amp; web statements for every party</span>
+        </div>
+
+        <div class="brand-feature-item">
+          <div class="brand-feature-icon"><i class="bi bi-check-lg"></i></div>
+          <span class="item-desc">Interactive damage mapping &amp; scene diagrams</span>
+        </div>
+
+        <div class="brand-feature-item">
+          <div class="brand-feature-icon"><i class="bi bi-check-lg"></i></div>
+          <span class="item-desc">Side-by-side comparison &amp; automated diaries</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Form Section (Claim Match Design) -->
+  <div class="login-form-section">
+    <div class="login-form-wrapper">
+      <div class="login-card">
+        <div class="login-card-accent"></div>
+
+        <div class="login-card-body">
+          <div class="login-head">
+            <div class="sc-title-badge">
+              <span class="sc-logo-pill" aria-hidden="true">SC</span>
+              <span class="sc-brand-name">SceneCapture</span>
+            </div>
+            <div class="powered-by-badge">
+              <span class="powered-by-text">Powered by</span>
+              <img src="assets/svg/logos/gigaforce-brand-logo-cropped.png" alt="Gigaforce" class="powered-by-logo" />
+            </div>
+            <p class="muted subtitle">Sign in to continue to your account</p>
+          </div>
+
+          @if (err) {
+            <div class="alert-danger-custom" role="alert">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span>{{ err }}</span>
+            </div>
+          }
+
+          <form class="stack" (ngSubmit)="go()">
+            <div>
+              <label class="form-label" for="scLoginEmail">Your email</label>
+              <div class="input-group-merge" [class.invalid]="err">
+                <span class="input-icon-left"><i class="bi bi-envelope"></i></span>
+                <input
+                  id="scLoginEmail"
+                  type="email"
+                  class="login-input"
+                  name="email"
+                  [(ngModel)]="email"
+                  placeholder="email@address.com"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label" for="scLoginPw">Password</label>
+              <div class="input-group-merge" [class.invalid]="err">
+                <span class="input-icon-left"><i class="bi bi-lock"></i></span>
+                <input
+                  id="scLoginPw"
+                  [type]="showPassword ? 'text' : 'password'"
+                  class="login-input"
+                  name="pw"
+                  [(ngModel)]="pw"
+                  placeholder="Enter password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="showPassword = !showPassword"
+                  aria-label="Toggle password visibility"
+                >
+                  <i [class]="showPassword ? 'bi bi-eye' : 'bi bi-eye-slash'"></i>
+                </button>
+              </div>
+            </div>
+
+            <button class="btn-primary-custom" type="submit">
+              <span>Sign in</span>
+              <i class="bi bi-arrow-right submit-arrow"></i>
+            </button>
+          </form>
+
+          <div class="demo">
+            <strong class="small">Demo accounts <span class="muted demo-hint">(password demo123)</span></strong>
+            <div class="row demo-account-row">
+              <button type="button" class="btn sm pill" (click)="quick('adjuster@demo.com.au')">Adjuster</button>
+              <button type="button" class="btn sm pill" (click)="quick('admin@demo.com.au')">Admin</button>
+              <button type="button" class="btn sm pill" (click)="quick('both@demo.com.au')">Admin + Adjuster</button>
+            </div>
+          </div>
+
+          <div class="login-card-footer">
+            <p class="small demo-title">
+              Received a link about an accident?
+              <a class="statement-link" routerLink="/party-access">Open your statement</a>
+            </p>
+            <button type="button" class="btn ghost xs" (click)="reset()">
+              <i class="bi bi-arrow-counterclockwise"></i> Reset demo data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

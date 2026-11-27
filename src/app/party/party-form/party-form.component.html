@@ -1,0 +1,79 @@
+  @if (d) {
+  <ol class="steps" aria-label="Progress">@for (n of ['About the accident', 'Vehicles & evidence', 'Review & sign']; track n; let i = $index) { <li [class.on]="i + 1 <= step()" [class.cur]="i + 1 === step()" [attr.aria-current]="i + 1 === step() ? 'step' : null"><span></span>{{ i + 1 }}. {{ n }}</li> }</ol>
+  @if (crCount()) { <div class="banner info" role="status">⚑ <strong>{{ crCount() }} change{{ crCount() > 1 ? 's' : '' }} requested</strong> · {{ crLabels() }}</div> }
+  @if (errList().length) { <div class="banner err" role="alert" tabindex="-1" id="errs"><div><strong>{{ errList().length }} thing{{ errList().length > 1 ? 's need' : ' needs' }} fixing before you continue</strong><ul class="error-list">@for (e of errList(); track e[0]) { <li>{{ e[1] }}</li> }</ul></div></div> }
+  <div (change)="persist()" (input)="persist()">
+  @if (step() === 1) {
+    <h1>About the accident</h1>
+    <section class="card"><h2>Loss and location</h2>
+      <div class="grid3">
+        <label class="fld" [class.invalid]="E['lossDate']"><span class="req">Date of accident</span><input type="date" [ngModel]="iso(d.lossDate)" (ngModelChange)="d.lossDate = dmy($event)" [max]="today">@if (E['lossDate']) { <span class="err">{{ E['lossDate'] }}</span> }</label>
+        <label class="fld" [class.invalid]="E['state']"><span class="req">State</span><select [(ngModel)]="d.state" (ngModelChange)="d.suburb = ''; d.postcode = ''"><option value="">Select</option>@for (s of states; track s) { <option>{{ s }}</option> }</select></label>
+        <label class="fld" [class.invalid]="E['suburb']"><span class="req">Suburb / City</span><select [(ngModel)]="d.suburb" (ngModelChange)="pc()"><option value="">Select</option>@for (s of subs(); track s[0]) { <option [value]="s[0]">{{ s[0] }}</option> }</select>@if (E['suburb']) { <span class="err">{{ E['suburb'] }}</span> }</label>
+        <label class="fld" [class.invalid]="E['postcode']"><span class="req">Postcode</span><input [(ngModel)]="d.postcode" maxlength="4" inputmode="numeric"></label>
+        <div class="fld"><span class="req">Number of vehicles involved</span><div class="row"><button class="btn sm" (click)="setN(d.nveh - 1)" [disabled]="d.nveh <= 1" aria-label="Fewer vehicles">−</button><strong aria-live="polite">{{ d.nveh }}</strong><button class="btn sm" (click)="setN(d.nveh + 1)" [disabled]="d.nveh >= 8" aria-label="More vehicles">+</button></div><span class="hint">Including yours</span></div>
+      </div></section>
+    <section class="card"><h2>Scene conditions</h2>@if (cr()['scene']) { <div class="crnote" role="note">⚑ <span><strong>Your adjuster:</strong> {{ cr()['scene'] }}</span></div> }
+      <div class="grid2">
+        <label class="fld" [class.invalid]="E['loc']"><span class="req">Location type</span><select [(ngModel)]="d.loc"><option value="">Select</option>@for (v of store.lovOn('loc'); track v) { <option>{{ v }}</option> }</select>@if (E['loc']) { <span class="err">{{ E['loc'] }}</span> }</label>
+        <label class="fld" [class.invalid]="E['road']"><span class="req">Road travelled on</span><input [(ngModel)]="d.road" maxlength="100" placeholder="e.g. Church Street">@if (E['road']) { <span class="err">{{ E['road'] }}</span> }</label>
+        @if (isInt()) { <label class="fld" [class.invalid]="E['cross']"><span class="req">Cross street</span><input [(ngModel)]="d.cross" maxlength="100" placeholder="e.g. Victoria Road"><span class="hint">The street that meets the road you were on</span>@if (E['cross']) { <span class="err">{{ E['cross'] }}</span> }</label> }
+        <label class="fld" [class.invalid]="E['control']"><span [class.req]="isInt()">Traffic control device</span><select [(ngModel)]="d.control"><option value="">Select</option>@for (v of store.lovOn('control'); track v) { <option>{{ v }}</option> }</select>@if (E['control']) { <span class="err">{{ E['control'] }}</span> }</label>
+        <label class="fld" [class.invalid]="E['condition']"><span class="req">Road condition</span><select [(ngModel)]="d.condition"><option value="">Select</option>@for (v of store.lovOn('condition'); track v) { <option>{{ v }}</option> }</select>@if (E['condition']) { <span class="err">{{ E['condition'] }}</span> }</label>
+      </div>
+      <fieldset class="chips" [class.invalid]="E['weather']"><legend class="req lg">Weather</legend>@for (v of store.lovOn('weather'); track v) { <button type="button" [attr.aria-pressed]="d.weather === v" (click)="d.weather = v; persist()">{{ v }}</button> }</fieldset>@if (E['weather']) { <span class="err">{{ E['weather'] }}</span> }
+      <fieldset class="chips"><legend class="req lg">Road surface</legend>@for (v of store.lovOn('surface'); track v) { <button type="button" [attr.aria-pressed]="d.surface === v" (click)="d.surface = v; persist()">{{ v }}</button> }</fieldset>@if (E['surface']) { <span class="err">{{ E['surface'] }}</span> }
+      <label class="fld" [class.invalid]="E['desc']"><span class="req">Describe what happened</span><textarea [(ngModel)]="d.desc" maxlength="1000" placeholder="In your own words"></textarea><span class="hint">{{ d.desc.length }} / 1,000 characters</span>@if (E['desc']) { <span class="err">{{ E['desc'] }}</span> }</label>
+    </section>
+  }
+  @if (step() === 2) {
+    <h1>Vehicles &amp; evidence</h1>
+    @for (v of d.vehicles; track $index; let i = $index) {
+      <section class="card" [class.flagged]="cr()['veh' + i]"><div class="row"><h2>{{ i === 0 ? 'Your vehicle' : 'Other vehicle ' + i }}</h2>@if (cr()['veh' + i]) { <span class="chip s-rc">⚑ Change requested</span> }@if (i > 0) { <span class="small muted spacer">Optional</span> }</div>@if (cr()['veh' + i]) { <div class="crnote" role="note">⚑ <span><strong>Your adjuster:</strong> {{ cr()['veh' + i] }}</span></div> }
+        <div class="grid2">
+          <label class="fld" [class.invalid]="E['rego' + i]"><span [class.req]="i === 0">Rego{{ i ? ' (if known)' : '' }}</span><input class="rego-input" [(ngModel)]="v.rego" maxlength="7" [placeholder]="i ? 'e.g. XYZ34A' : ''">@if (E['rego' + i]) { <span class="err">{{ E['rego' + i] }}</span> } @else if (i) { <span class="hint">Leave blank if you don’t know it.</span> }</label>
+          <label class="fld" [class.invalid]="E['lane' + i]"><span [class.req]="i === 0">Lane occupied</span><select [(ngModel)]="v.lane"><option value="">Select</option>@for (x of store.lovOn('lane'); track x) { <option>{{ x }}</option> }</select>@if (E['lane' + i]) { <span class="err">{{ E['lane' + i] }}</span> }</label>
+          <label class="fld" [class.invalid]="E['action' + i]"><span [class.req]="i === 0">{{ i ? 'What were they doing?' : 'What were you doing?' }}</span><select [(ngModel)]="v.action"><option value="">Select</option>@for (x of store.lovOn('action'); track x) { <option>{{ x }}</option> }</select>@if (E['action' + i]) { <span class="err">{{ E['action' + i] }}</span> }</label>
+        </div>
+        <fieldset class="chips"><legend class="lg" [class.req]="i === 0">Travel direction</legend>@for (x of store.lovOn('dir'); track x) { <button type="button" [attr.aria-pressed]="v.dir === x" (click)="v.dir = x; persist()">{{ x }}</button> }</fieldset>@if (E['dir' + i]) { <span class="err">{{ E['dir' + i] }}</span> }
+        <sc-vehicle-damage [v]="v" (vChange)="setVeh(i, $event)" [required]="i === 0" />@if (E['pins' + i]) { <span class="err" role="alert">{{ E['pins' + i] }}</span> }
+      </section>
+    }
+    <button class="btn add-vehicle-button" (click)="setN(d.nveh + 1)" [disabled]="d.nveh >= 8">+ Add another vehicle</button>
+    <section class="card" [class.flagged]="cr()['evidence']"><div class="row"><h2>Evidence</h2>@if (cr()['evidence']) { <span class="chip s-rc">⚑ Change requested</span> } @else { <span class="small muted spacer">Optional</span> }</div>@if (cr()['evidence']) { <div class="crnote" role="note">⚑ <span><strong>Your adjuster:</strong> {{ cr()['evidence'] }}</span></div> }
+      <label class="drop"><input type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.heic,.mp4,.mov" (change)="files($event)"><strong>Add police report, photos, videos or dashcam footage</strong><span class="small muted">PDF, JPG, PNG, HEIC up to 25 MB · MP4, MOV up to 500 MB · up to 20 files</span></label>
+      @for (f of d.evidence; track f.name) { <div class="row small"><span>📎 {{ f.name }}</span><span class="muted">{{ f.size }}</span><button class="btn sm spacer" (click)="d.evidence.splice($index, 1); persist()" [attr.aria-label]="'Remove ' + f.name">✕</button></div> }
+      @if (cr()['evidence']) { <label class="row small"><input type="checkbox" [(ngModel)]="d.cantEv">I can’t provide this</label>@if (d.cantEv) { <label class="fld" [class.invalid]="E['cantReason']"><span class="req">Tell your adjuster why</span><textarea [(ngModel)]="d.cantProvide" maxlength="300" placeholder="e.g. The car was repaired before I could take photos"></textarea>@if (E['cantReason']) { <span class="err">{{ E['cantReason'] }}</span> }</label> }@if (E['evidence']) { <span class="err">{{ E['evidence'] }}</span> } }
+    </section>
+  }
+  @if (step() === 3) {
+    <h1>Review &amp; sign</h1>
+    @if (crCount()) { <section class="card changed"><h2>What you changed</h2><ul class="changes-list">@for (w of changes(); track w) { <li>{{ w }}</li> }</ul></section> }
+    <section class="card"><div class="row"><h2>Summary</h2><button class="btn sm spacer" (click)="regen()"><i class="bi bi-arrow-clockwise"></i> Regenerate</button></div><p class="small muted no-margin">Written from your answers. Edit anything that isn’t right.</p>@if (cr()['summary']) { <div class="crnote" role="note">⚑ <span><strong>Your adjuster:</strong> {{ cr()['summary'] }}</span></div> }
+      <label class="fld" [class.invalid]="E['summary']"><textarea class="summary-textarea" [(ngModel)]="d.summary" (ngModelChange)="d.summaryEdited = true" aria-label="Summary" maxlength="2000"></textarea>@if (E['summary']) { <span class="err">{{ E['summary'] }}</span> }</label></section>
+    <section class="card"><h2>Accident diagram</h2>@if (cr()['diagram']) { <div class="crnote" role="note">⚑ <span><strong>Your adjuster:</strong> {{ cr()['diagram'] }}</span></div> }
+      <fieldset class="chips"><legend class="lg">Choose one</legend>@for (o of diagramOpts; track o.v) { <button type="button" [attr.aria-pressed]="d.diagram === o.v" (click)="d.diagram = o.v; persist()">{{ o.l }}</button> }</fieldset>
+      @if (d.diagram === 'AI generated') { <sc-diagram [drawing]="aiDrawing()" [roadName]="d.road" [cross]="isInt() ? d.cross : ''" /> }
+      @if (d.diagram === 'Drawn by party') {
+        @if (d.drawing) { <sc-diagram [drawing]="d.drawing" [roadName]="d.road" [cross]="isInt() ? d.cross : ''" label="Your drawing" /><div class="row"><button class="btn sm edit" (click)="drawOpen.set(true)"><i class="bi bi-pencil-square"></i> Edit drawing</button><button class="btn sm danger" (click)="d.drawing = null; persist()"><i class="bi bi-trash3"></i> Remove</button></div> }
+        @else { <div class="drop"><strong>Draw the accident yourself</strong><span class="small muted">The road layout, street names and vehicles come from your answers. Place the vehicles, add signs if they help, draw the path each took and mark where they hit.</span><button class="btn pri" (click)="drawOpen.set(true)"><i class="bi bi-pencil"></i> Open drawing tool</button></div> }
+      }
+      @if (d.diagram === 'Uploaded sketch') { <label class="drop"><input type="file" hidden accept=".jpg,.jpeg,.png,.pdf" (change)="sketch($event)"><strong>{{ d.sketchName || 'Take a photo of your sketch or choose a file' }}</strong><span class="small muted">JPG, PNG or PDF up to 10 MB</span></label> }
+      @if (E['diagram']) { <span class="err" role="alert">{{ E['diagram'] }}</span> }
+    </section>
+    <section class="card"><h2>Your answers</h2>
+      <div class="kv"><div><span>Date</span>{{ d.lossDate }}</div><div><span>Location</span>{{ d.suburb }} {{ d.state }} {{ d.postcode }}</div><div><span>Location type</span>{{ d.loc }}</div><div><span>Road</span>{{ d.road }}{{ isInt() && d.cross ? ' at ' + d.cross : '' }}</div><div><span>Weather / surface</span>{{ d.weather }} / {{ d.surface }}</div><div><span>Your vehicle</span>{{ d.vehicles[0].kind }} · {{ d.vehicles[0].rego }} · {{ d.vehicles[0].pins.length }} damage points</div></div>
+      <div class="row"><button class="btn sm edit" (click)="go(1)"><i class="bi bi-pencil-square"></i> Edit accident details</button><button class="btn sm edit" (click)="go(2)"><i class="bi bi-pencil-square"></i> Edit vehicles &amp; evidence</button></div></section>
+    <section class="card"><h2>Declaration and signature</h2>@if (cr()['sign']) { <div class="crnote" role="note">⚑ <span><strong>Your adjuster:</strong> {{ cr()['sign'] }}</span></div> }@if (prev()) { <p class="small muted no-margin">You’re updating your statement, so please confirm and sign again.</p> }
+      <label class="row consent" [class.invalid]="E['declare']"><input type="checkbox" [(ngModel)]="d.declare"><span class="req">I declare the {{ prev() ? 'updated ' : '' }}information in this statement is true and correct to the best of my knowledge.</span></label>@if (E['declare']) { <span class="err">{{ E['declare'] }}</span> }
+      <div class="grid3"><label class="fld" [class.invalid]="E['signName']"><span class="req">Full name</span><input [(ngModel)]="d.signName" maxlength="100" autocomplete="name">@if (E['signName']) { <span class="err">{{ E['signName'] }}</span> }</label>
+        <div class="fld"><span>Date</span><span class="date-value">{{ dmy(today) }}</span></div>
+        <label class="fld" [class.invalid]="E['signPlace']"><span class="req">Place</span><input [(ngModel)]="d.signPlace" maxlength="100" placeholder="e.g. Parramatta NSW">@if (E['signPlace']) { <span class="err">{{ E['signPlace'] }}</span> }</label></div>
+      <span class="req lg">Signature</span><sc-signature-pad (changed)="d.signed = $event; persist()" />@if (E['signed']) { <span class="err">{{ E['signed'] }}</span> }
+    </section>
+  }
+  </div>
+  <div class="nav">@if (step() > 1) { <button class="btn" (click)="go(step() - 1)"><i class="bi bi-arrow-left"></i> Back</button> }<span class="spacer"></span><span class="xs muted">Progress saved</span>
+    @if (step() < 3) { <button class="btn pri" (click)="next()"><i class="bi bi-arrow-right"></i> Next</button> } @else { <button class="btn pri" [disabled]="submitting()" (click)="submit()"><i class="bi bi-send-check"></i> {{ submitting() ? 'Submitting…' : (prev() ? 'Submit update' : 'Submit statement') }}</button> }</div>
+  @if (drawOpen() && ctx(); as x) { <sc-draw-tool [initial]="d.drawing" [layout]="layout()" [roadName]="d.road" [cross]="isInt() ? d.cross : ''" [vehicles]="d.vehicles" [ai]="aiDrawing()" (saved)="saveDrawing($event)" (closed)="drawOpen.set(false)" /> }
+  }

@@ -1,0 +1,148 @@
+<div class="breadcrumb-trail">
+  <a routerLink="/dashboard"><i class="bi bi-arrow-left"></i> Claims</a>
+  <span>/</span>
+  <span>New claim</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">Create Claim</h1>
+    <p class="page-header-text">Add a claim manually or import multiple claims via CSV / XLSX.</p>
+  </div>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Entry method">
+  <button role="tab" [attr.aria-selected]="mode() === 'manual'" (click)="mode.set('manual')">
+    <i class="bi bi-pencil-square"></i> Manual entry
+  </button>
+  <button role="tab" [attr.aria-selected]="mode() === 'bulk'" (click)="mode.set('bulk')">
+    <i class="bi bi-cloud-arrow-up"></i> Bulk upload
+  </button>
+</div>
+
+@if (mode() === 'manual') {
+  <sc-claim-form [(f)]="form" [e]="errors()" />
+  <div class="row">
+    <a class="btn ghost" routerLink="/dashboard"><i class="bi bi-x-lg"></i> Cancel</a>
+    <span class="spacer"></span>
+    <button class="btn" (click)="save(false)"><i class="bi bi-save"></i> Save claim</button>
+    <button class="btn pri" (click)="save(true)"><i class="bi bi-check-lg"></i> Save &amp; open SceneCapture</button>
+  </div>
+} @else {
+  @if (done(); as d) {
+    <section class="card">
+      <div class="banner ok" role="status">
+        <i class="bi bi-check-circle-fill success-icon"></i>
+        <span>
+          <strong>{{ d.made.length }} claim{{ d.made.length === 1 ? '' : 's' }} created · {{ d.skipped }} row{{ d.skipped === 1 ? '' : 's' }} skipped</strong> · from {{ fileName }}{{ d.sent ? ' · requests sent to ' + d.sent + ' parties' : '' }}
+        </span>
+      </div>
+      <div class="tbl-wrap table-flat">
+        <table>
+          <thead><tr><th>File #</th><th>Claim number</th><th>Insured</th><th>SceneCapture</th></tr></thead>
+          <tbody>
+            @for (c of d.made; track c.id) {
+              <tr>
+                <td><a class="mono claim-link" [routerLink]="['/claims', c.id, 'scenecapture']">{{ c.file }}</a></td>
+                <td class="mono">{{ c.claim }}</td>
+                <td>{{ c.parties[0].name }}</td>
+                <td><span class="chip s-in">{{ store.claim(c.id)?.parties?.[0]?.status }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="row">
+        @if (d.skipped) { <button class="btn" (click)="report()"><i class="bi bi-download"></i> Download error report</button> }
+        <button class="btn" (click)="resetBulk()"><i class="bi bi-upload"></i> Upload another file</button>
+        <a class="btn pri spacer" routerLink="/dashboard"><i class="bi bi-speedometer2"></i> Go to Claims dashboard</a>
+      </div>
+    </section>
+  } @else {
+    <div class="grid2">
+      <section class="card">
+        <div class="card-header-bar"><h2>1. Download the template</h2></div>
+        <p class="small muted hint-text">One row per claim and one column per field, with column groups for up to 3 third parties. Dates as DD/MM/YYYY.</p>
+        <div class="row">
+          <button class="btn sm pill" (click)="template()"><i class="bi bi-download"></i> Download template (CSV)</button>
+          <button class="btn sm pill" (click)="sample()"><i class="bi bi-file-earmark-spreadsheet"></i> Use sample file</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header-bar"><h2>2. Upload the completed file</h2></div>
+        <label class="drop" (dragover)="$event.preventDefault()" (drop)="drop($event)">
+          <input type="file" accept=".csv,.xlsx" hidden (change)="pick($event)">
+          <i class="bi bi-cloud-arrow-up upload-icon"></i>
+          @if (fileName) {
+            <strong>{{ fileName }}</strong>
+            <span class="small muted">{{ rows().length }} claim rows · choose another file to replace it</span>
+          } @else {
+            <strong>Drop a CSV or XLSX file here, or click to choose</strong>
+            <span class="small muted">Up to 10 MB and 500 claim rows</span>
+          }
+        </label>
+        @if (fatal()) { <p class="err hint-text" role="alert">{{ fatal() }}</p> }
+      </section>
+    </div>
+
+    @if (rows().length) {
+      <section class="card">
+        <div class="card-header-bar">
+          <h2>3. Review and import</h2>
+          <span class="small"><strong>{{ rows().length }}</strong> rows checked · <strong class="success-icon">{{ ok().length }}</strong> ready · <strong class="error-count">{{ rows().length - ok().length }}</strong> with errors</span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button role="tab" [attr.aria-selected]="!errOnly()" (click)="errOnly.set(false)">All rows ({{ rows().length }})</button>
+          <button role="tab" [attr.aria-selected]="errOnly()" (click)="errOnly.set(true)">Errors only ({{ rows().length - ok().length }})</button>
+        </div>
+        <div class="tbl-wrap table-flat">
+          <table class="preview-table">
+            <thead>
+              <tr><th>Row</th><th>Claim number</th><th>Insured</th><th>Rego</th><th>Loss date</th><th>Group / Brand</th><th>Third parties</th><th class="col-issues">Result</th></tr>
+            </thead>
+            <tbody>
+              @for (r of shown(); track r.n) {
+                <tr>
+                  <td>{{ r.n }}</td>
+                  <td class="mono" [class.bad]="r.bad.includes('claim')">{{ r.f.claim }}</td>
+                  <td [class.bad]="r.bad.includes('insName')">{{ r.f.insName }}</td>
+                  <td class="mono" [class.bad]="r.bad.includes('insRego')">{{ r.f.insRego }}</td>
+                  <td [class.bad]="r.bad.includes('lossDate')">{{ raw(r) }}</td>
+                  <td [class.bad]="r.bad.includes('group') || r.bad.includes('brand')">{{ r.f.group }} · {{ r.f.brand }}</td>
+                  <td>{{ r.f.tps.length }}</td>
+                  <td>
+                    @if (r.errs.length) {
+                      <span class="chip s-err">{{ r.errs.length }} error{{ r.errs.length > 1 ? 's' : '' }}</span>
+                      <ul class="small issue-list">
+                        @for (e of r.errs; track e) { <li>{{ e }}</li> }
+                      </ul>
+                    } @else {
+                      <span class="chip s-co">Ready</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8"><div class="empty">No rows with errors.</div></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <label class="row small">
+          <input type="checkbox" [(ngModel)]="initiate">
+          <span><strong>Initiate SceneCapture for imported claims straight away</strong> · uses the sending rules from SceneCapture setup</span>
+        </label>
+        <div class="row">
+          @if (rows().length - ok().length) {
+            <button class="btn" (click)="report()"><i class="bi bi-download"></i> Download error report ({{ rows().length - ok().length }} rows)</button>
+          }
+          <span class="spacer"></span>
+          <button class="btn" (click)="resetBulk()"><i class="bi bi-x-lg"></i> Cancel</button>
+          <button class="btn pri" [disabled]="!ok().length" (click)="importRows()">
+            <i class="bi bi-check-lg"></i> Import {{ ok().length }} claim{{ ok().length === 1 ? '' : 's' }}
+          </button>
+        </div>
+      </section>
+    }
+  }
+}

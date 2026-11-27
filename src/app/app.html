@@ -1,0 +1,2 @@
+<router-outlet />
+  <div class="toasts" aria-live="polite">@for (t of toast.items(); track t.id) { <div class="toast" [class]="'toast ' + t.kind">{{ t.text }}</div> }</div>

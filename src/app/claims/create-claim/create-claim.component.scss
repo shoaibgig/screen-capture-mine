@@ -1,0 +1,62 @@
+.drop {
+  border: 2px dashed var(--line2);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface2);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.drop:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.bad {
+  outline: 2px dashed var(--err);
+  outline-offset: -3px;
+}
+
+/* Styles extracted from inline style attributes */
+.success-icon {
+  color: var(--ok);
+}
+
+.table-flat {
+  box-shadow: none;
+}
+
+.claim-link {
+  font-weight: 700;
+}
+
+.hint-text {
+  margin: 0;
+}
+
+.upload-icon {
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+
+.error-count {
+  color: var(--err);
+}
+
+.preview-table {
+  min-width: 960px;
+}
+
+.col-issues {
+  width: 280px;
+}
+
+.issue-list {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}

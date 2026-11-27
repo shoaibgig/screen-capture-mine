@@ -1,0 +1,10 @@
+  @if (ctx(); as x) {
+    <section class="card summary-card">
+      <span class="tick" aria-hidden="true">✓</span>
+      <h1 tabindex="-1">{{ x.party.versions.length > 1 ? 'Updated statement submitted' : 'Statement submitted' }}</h1>
+      <p class="muted thank-you-text">Thank you, {{ (x.party.statement?.signName || x.party.name || '').split(' ')[0] }}. {{ x.claim.brand }} has received your accident statement. A copy has been sent to you.</p>
+      <dl class="kv summary-grid"><div><span>Reference</span>{{ x.claim.file }}</div><div><span>Submitted</span>{{ x.party.statement?.submittedAt }}</div>@if (x.party.versions.length > 1) { <div><span>Version</span>{{ x.party.versions.length }} (update)</div> }</dl>
+      <button class="btn ghost" (click)="toast.show('Demo: your PDF copy would download here.', 'info')">⬇ Download PDF copy</button>
+      <h2>What happens next</h2><p class="small thank-you-text">Your adjuster will review your statement, usually within 3 business days. They’ll contact you if they need anything else.</p>
+    </section>
+  }

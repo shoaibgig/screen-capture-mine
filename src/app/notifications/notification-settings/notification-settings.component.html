@@ -1,0 +1,18 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">Notifications Settings</h1>
+    <p class="page-header-text">Choose which SceneCapture events show in your notification bell.</p>
+  </div>
+</div>
+
+<section class="card">
+  @for (e of events; track e.k; let first = $first) {
+    <div class="row" [style.border-top]="first ? '0' : '1px solid var(--line)'" [style.padding-top]="first ? '0' : '12px'">
+      <div class="event-text">
+        <strong class="event-label">{{ e.label }}</strong><br>
+        <span class="small muted">{{ e.hint }}</span>
+      </div>
+      <button class="switch" role="switch" [attr.aria-checked]="store.s().notifyPrefs[e.k] !== false" [attr.aria-label]="e.label" (click)="toggle(e.k)"></button>
+    </div>
+  }
+</section>
