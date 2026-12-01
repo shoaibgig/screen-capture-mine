@@ -45,7 +45,9 @@ export class ThemeService {
     if (typeof document === 'undefined') return;
     const eff: 'default' | 'dark' =
       t === 'auto'
-        ? (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default')
+        ? typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'default'
         : t;
     this.effective.set(eff);
     document.documentElement.setAttribute('data-hs-theme-appearance', eff);

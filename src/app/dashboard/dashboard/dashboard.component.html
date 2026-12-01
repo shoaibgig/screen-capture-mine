@@ -77,15 +77,17 @@
         }
       </select>
     </label>
-    <label class="fld">
-      Adjuster
-      <select [(ngModel)]="fAdj" (ngModelChange)="page.set(1)">
-        <option value="">All</option>
-        @for (a of adjusters(); track a) {
-          <option>{{ a }}</option>
-        }
-      </select>
-    </label>
+    @if (showAdj()) {
+      <label class="fld">
+        Adjuster
+        <select [(ngModel)]="fAdj" (ngModelChange)="page.set(1)">
+          <option value="">All</option>
+          @for (a of adjusters(); track a) {
+            <option>{{ a }}</option>
+          }
+        </select>
+      </label>
+    }
     <label class="fld">
       Diagramming status
       <select [(ngModel)]="fStatus" (ngModelChange)="page.set(1)">
@@ -157,7 +159,7 @@
           <th>Group / Brand</th>
           <th>Insured rego</th>
           <th>Policy type</th>
-          <th>Adjuster</th>
+          @if (showAdj()) { <th>Adjuster</th> }
           <th>Party</th>
           <th>Mode</th>
           <th>Diagramming status</th>
@@ -180,7 +182,7 @@
             </td>
             <td class="mono inline-group1">{{ c.rego }}</td>
             <td>{{ c.policy }}</td>
-            <td>{{ c.adj }}</td>
+            @if (showAdj()) { <td>{{ c.adj }}</td> }
             <td>
               <div class="ln">
                 @for (p of c.parties; track p.id) {

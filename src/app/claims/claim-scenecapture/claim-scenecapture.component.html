@@ -212,6 +212,7 @@
           }
         </div>
 
+        <div class="sec-pair">
         <div class="sec">
           <div class="row">
             <h3 class="table-flat1">Summary @if (s.summaryEdited) { <span class="chip s-rc">Edited by party</span> }</h3>
@@ -233,6 +234,7 @@
             <sc-diagram [drawing]="drawing()!" [roadName]="s.road" [cross]="isInt(s.loc) ? s.cross : ''" [label]="s.diagram === 'Drawn by party' ? 'Drawn by the party' : 'AI generated from the answers'" />
           }
         </div>
+        </div>
 
         <div class="sec">
           <div class="row">
@@ -241,7 +243,11 @@
             @if (canFlag()) { <button class="btn sm" [class.pri]="flagged('evidence')" (click)="flag('evidence', 'Evidence')" aria-label="Flag evidence">⚑</button> }
           </div>
           @for (e of s.evidence; track e.name) {
-            <div class="row small"><span><i class="bi bi-paperclip"></i> {{ e.name }}</span><span class="muted">{{ e.size }}</span></div>
+            <div class="row small">
+              <span><i class="bi bi-paperclip"></i> {{ e.name }}</span>
+              <span class="muted">{{ e.size }}</span>
+              <button type="button" class="btn ghost xs view" (click)="evPreview.set(e)" [attr.aria-label]="'Preview ' + e.name"><i class="bi bi-eye"></i></button>
+            </div>
           } @empty {
             <span class="muted small">No evidence uploaded.</span>
           }
@@ -256,10 +262,21 @@
             @if (flagged('sign')) { <span class="chip s-rc">⚑ Flagged</span> }
             @if (canFlag()) { <button class="btn sm" [class.pri]="flagged('sign')" (click)="flag('sign', 'Declaration and signature')" aria-label="Flag signature">⚑</button> }
           </div>
-          <p class="small hint-text">
-            <i class="bi bi-check-circle-fill table-flat4"></i>
-            Declared true and correct · signed by <strong>{{ s.signName }}</strong> at {{ s.signPlace }} on {{ s.signDate }}
-          </p>
+          <div class="sign-grid">
+            <div><div class="sign-lbl">Name</div><div>{{ s.signName }}</div></div>
+            <div><div class="sign-lbl">Date</div><div>{{ s.signDate }}</div></div>
+            <div><div class="sign-lbl">Place</div><div>{{ s.signPlace }}</div></div>
+            <div>
+              <div class="sign-lbl">Signature</div>
+              @if (s.signImage) {
+                <img class="sign-img" [src]="s.signImage" [alt]="'Signature of ' + s.signName">
+              } @else {
+                <svg class="sign-img" viewBox="0 0 160 40" aria-label="Signature of {{ s.signName }}" role="img">
+                  <path d="M2 34 C8 22 14 14 22 24 S34 26 44 14 S56 8 64 18 S78 26 90 16 S104 14 116 22 L156 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              }
+            </div>
+          </div>
         </div>
 
         @if (p.status === 'Received' && latest()) {
@@ -304,6 +321,39 @@
         <div class="row table-flat9">
           <button class="btn" (click)="preview.set(null)"><i class="bi bi-x-lg"></i> Close</button>
           @if (p.status === 'Not initiated') { <button class="btn pri" (click)="send(preview()!); preview.set(null)"><i class="bi bi-send"></i> Initiate</button> }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (evPreview(); as ev) {
+    <div class="overlay" (click)="evPreview.set(null)">
+      <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="card-header-bar">
+          <h2>Evidence · {{ ev.name }}</h2>
+          <button type="button" class="btn icon-btn" (click)="evPreview.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="ev-preview">
+          @switch (evKind(ev.name)) {
+            @case ('image') {
+              @if (ev.url) { <img [src]="ev.url" [alt]="ev.name"> }
+              @else { <div class="ev-ph"><i class="bi bi-image"></i><span>Image preview (demo — no file stored)</span></div> }
+            }
+            @case ('video') {
+              @if (ev.url) { <video [src]="ev.url" controls></video> }
+              @else { <div class="ev-ph"><i class="bi bi-camera-video"></i><span>Video preview (demo — no file stored)</span></div> }
+            }
+            @case ('pdf') {
+              <div class="ev-ph"><i class="bi bi-file-earmark-pdf"></i><span>PDF preview (demo — no file stored)</span></div>
+            }
+            @default {
+              <div class="ev-ph"><i class="bi bi-file-earmark"></i><span>No preview available for this file type</span></div>
+            }
+          }
+        </div>
+        <p class="small muted hint-text">{{ ev.name }} · {{ ev.size }}</p>
+        <div class="row table-flat9">
+          <button class="btn" (click)="evPreview.set(null)"><i class="bi bi-x-lg"></i> Close</button>
         </div>
       </div>
     </div>

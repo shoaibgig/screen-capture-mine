@@ -1,7 +1,7 @@
   @if (d) {
   <ol class="steps" aria-label="Progress">@for (n of ['About the accident', 'Vehicles & evidence', 'Review & sign']; track n; let i = $index) { <li [class.on]="i + 1 <= step()" [class.cur]="i + 1 === step()" [attr.aria-current]="i + 1 === step() ? 'step' : null"><span></span>{{ i + 1 }}. {{ n }}</li> }</ol>
   @if (crCount()) { <div class="banner info" role="status">⚑ <strong>{{ crCount() }} change{{ crCount() > 1 ? 's' : '' }} requested</strong> · {{ crLabels() }}</div> }
-  @if (errList().length) { <div class="banner err" role="alert" tabindex="-1" id="errs"><div><strong>{{ errList().length }} thing{{ errList().length > 1 ? 's need' : ' needs' }} fixing before you continue</strong><ul class="error-list">@for (e of errList(); track e[0]) { <li>{{ e[1] }}</li> }</ul></div></div> }
+  @if (errList().length) { <div class="banner err align-items-start" role="alert" tabindex="-1" id="errs"><div><strong>{{ errList().length }} thing{{ errList().length > 1 ? 's need' : ' needs' }} fixing before you continue</strong><ul class="error-list">@for (e of errList(); track e[0]) { <li>{{ e[1] }}</li> }</ul></div></div> }
   <div (change)="persist()" (input)="persist()">
   @if (step() === 1) {
     <h1>About the accident</h1>
@@ -69,7 +69,7 @@
       <div class="grid3"><label class="fld" [class.invalid]="E['signName']"><span class="req">Full name</span><input [(ngModel)]="d.signName" maxlength="100" autocomplete="name">@if (E['signName']) { <span class="err">{{ E['signName'] }}</span> }</label>
         <div class="fld"><span>Date</span><span class="date-value">{{ dmy(today) }}</span></div>
         <label class="fld" [class.invalid]="E['signPlace']"><span class="req">Place</span><input [(ngModel)]="d.signPlace" maxlength="100" placeholder="e.g. Parramatta NSW">@if (E['signPlace']) { <span class="err">{{ E['signPlace'] }}</span> }</label></div>
-      <span class="req lg">Signature</span><sc-signature-pad (changed)="d.signed = $event; persist()" />@if (E['signed']) { <span class="err">{{ E['signed'] }}</span> }
+      <span class="req lg">Signature</span><sc-signature-pad [initial]="d.signImage || ''" (changed)="d.signed = $event; persist()" (image)="d.signImage = $event; persist()" />@if (E['signed']) { <span class="err">{{ E['signed'] }}</span> }
     </section>
   }
   </div>

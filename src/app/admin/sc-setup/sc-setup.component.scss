@@ -3,6 +3,8 @@
   border-radius: 24px;
   padding: 20px 14px;
   min-height: 220px;
+  max-height: 420px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -16,6 +18,9 @@
   padding: 10px 12px;
   font-size: 0.85rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* Styles extracted from inline style attributes */
@@ -148,4 +153,10 @@
   justify-content: flex-end;
   border-top: 1px solid var(--line);
   padding-top: 12px;
+}
+
+.hdr {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }

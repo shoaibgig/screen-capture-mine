@@ -1,0 +1,106 @@
+<div class="tbl-wrap table-flat">
+  <table class="grid-table">
+    <thead>
+      <tr><th class="col-rec">Recipient</th>@for (c of channels; track c) { <th>{{ c }}</th> }</tr>
+    </thead>
+    <tbody>
+      @for (r of recs; track r) {
+        <tr>
+          <td><strong>{{ r }}</strong></td>
+          @for (c of channels; track c) {
+            <td>
+              <button type="button" class="cell" [class.on]="rec === r && ch === c" (click)="pick(r, c)">
+                {{ cellTitle(r, c) }}
+                <span class="muted xs">{{ cellStatus(r, c) }}</span>
+              </button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="row editor-layout">
+  <div class="stack editor-column">
+    <h3>Editing: {{ rec }} – {{ ch }}{{ noun() ? ' ' + noun() : '' }} · draft</h3>
+    @if (ch === 'SMS') {
+      <label class="fld">Sender ID<input [(ngModel)]="senderId" maxlength="11"><span class="hint">3–11 letters or numbers, registered with ACMA. Identifies your organisation (Spam Act 2003).</span></label>
+    }
+    @if (ch === 'Email') {
+      <label class="fld"><span class="req">Subject</span><input [(ngModel)]="subject" maxlength="150"></label>
+    }
+    <label class="fld" [class.invalid]="tErr">
+      <span class="req">Message</span>
+      <textarea class="message-textarea" #ta [(ngModel)]="text"></textarea>
+      <span class="hint">{{ counter() }}</span>
+      @if (tErr) { <span class="err">{{ tErr }}</span> }
+    </label>
+    <div class="row merge-fields">
+      <span class="small merge-fields-title">Insert merge field</span>
+      @for (m of merge(); track m) { <button type="button" class="mf" (click)="insert(ta, m)">{{ m }}</button> }
+    </div>
+    @if (ch === 'WhatsApp') {
+      <p class="xs muted flush">WhatsApp templates must be approved by Meta. Publishing submits this version for approval (simulated: about 6 seconds).</p>
+    }
+    <div class="row">
+      <button class="btn" (click)="test()"><i class="bi bi-send"></i> Send test</button>
+      <span class="spacer"></span>
+      <button class="btn" (click)="publish('Draft')"><i class="bi bi-save"></i> Save draft</button>
+      <button class="btn pri" (click)="publish('Active')"><i class="bi bi-check-lg"></i> Publish as active version</button>
+    </div>
+  </div>
+
+  <div class="stack preview-column">
+    <strong class="small">Preview (sample data)</strong>
+    <div class="phone">
+      <span class="xs muted center">{{ ch === 'SMS' ? senderId : ch === 'WhatsApp' ? 'Demo Insurer · WhatsApp' : 'Email' }}{{ noun() ? ' · ' + noun() : '' }}</span>
+      @if (ch === 'Email') { <span class="xs muted">Subject: {{ fill(subject) }}</span> }
+      <div class="bubble">{{ fill(text) }}</div>
+    </div>
+  </div>
+</div>
+
+<h3 class="hdr">Version history: {{ rec }} – {{ ch }}{{ noun() ? ' ' + noun() : '' }} <sc-info label="version history" text="Only one version per recipient and channel can be active. Activating a version archives the current one." /></h3>
+<div class="tbl-wrap table-flat">
+  <table>
+    <thead><tr><th>Version</th><th>Status</th><th>Message</th><th>Last edited</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+      @for (v of history(); track v.n) {
+        <tr>
+          <td><strong>Version {{ v.n }}</strong></td>
+          <td><span class="chip" [class]="'chip ' + stCls(v.status)">{{ v.status }}</span></td>
+          <td class="small muted ellipsis">{{ v.text }}</td>
+          <td class="small">{{ v.by }}<br><span class="muted">{{ v.at }}</span></td>
+          <td class="right">
+            <div class="row row-actions">
+              <button class="btn sm view" (click)="view(v)"><i class="bi bi-eye"></i> View</button>
+              <button class="btn sm dup" (click)="dup(v)"><i class="bi bi-files"></i> Duplicate</button>
+              @if (v.status === 'Draft' || v.status === 'Archived') {
+                <button class="btn sm pri ok" (click)="setActive(v.n)"><i class="bi bi-toggle-on"></i> Set active</button>
+              }
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5"><div class="empty">No versions yet. Write a message and save a draft or publish it.</div></td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (viewing(); as v) {
+  <div class="overlay" (click)="viewing.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2>Version {{ v.n }} · {{ v.status }}</h2>
+        <button type="button" class="btn icon-btn" (click)="viewing.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      @if (v.subject) { <p class="small flush"><strong>Subject:</strong> {{ v.subject }}</p> }
+      <div class="bubble">{{ v.text }}</div>
+      <div class="row view-actions">
+        <button class="btn" (click)="viewing.set(null)"><i class="bi bi-x-lg"></i> Close</button>
+      </div>
+    </div>
+  </div>
+}

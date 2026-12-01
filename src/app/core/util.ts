@@ -1,10 +1,20 @@
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const todayIso = () => isoOf(new Date());
-export const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
-export const dmy = (iso: string) => iso ? iso.split('-').reverse().join('/') : '';
-export const isoFromDmy = (s: string) => { const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
-export const nowStamp = () => { const d = new Date(); return `${dmy(isoOf(d))} ${d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })} AEDT`; };
+export const addDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return isoOf(d);
+};
+export const dmy = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '');
+export const isoFromDmy = (s: string) => {
+  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+};
+export const nowStamp = () => {
+  const d = new Date();
+  return `${dmy(isoOf(d))} ${d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })} AEDT`;
+};
 export const RE = {
   rego: /^[A-Z0-9]{2,7}$/i,
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
@@ -18,11 +28,31 @@ export const cleanPhone = (s: string) => (s || '').replace(/[\s()]/g, '').replac
 export const lc = (s: string) => (s || '').toLowerCase();
 export const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 export const SUBURBS: Record<string, [string, string][]> = {
-  NSW: [['Parramatta', '2150'], ['Chatswood', '2067'], ['Bondi', '2026'], ['Newcastle', '2300']],
-  VIC: [['Richmond', '3121'], ['Geelong', '3220'], ['St Kilda', '3182']],
-  QLD: [['South Brisbane', '4101'], ['Southport', '4215']],
-  WA: [['Fremantle', '6160'], ['Perth', '6000']],
-  SA: [['Adelaide', '5000'], ['Glenelg', '5045']],
-  TAS: [['Hobart', '7000']], ACT: [['Braddon', '2612']], NT: [['Darwin', '0800']],
+  NSW: [
+    ['Parramatta', '2150'],
+    ['Chatswood', '2067'],
+    ['Bondi', '2026'],
+    ['Newcastle', '2300'],
+  ],
+  VIC: [
+    ['Richmond', '3121'],
+    ['Geelong', '3220'],
+    ['St Kilda', '3182'],
+  ],
+  QLD: [
+    ['South Brisbane', '4101'],
+    ['Southport', '4215'],
+  ],
+  WA: [
+    ['Fremantle', '6160'],
+    ['Perth', '6000'],
+  ],
+  SA: [
+    ['Adelaide', '5000'],
+    ['Glenelg', '5045'],
+  ],
+  TAS: [['Hobart', '7000']],
+  ACT: [['Braddon', '2612']],
+  NT: [['Darwin', '0800']],
 };
 export const INTS = ['Crossroads', 'T-intersection', 'Roundabout'];

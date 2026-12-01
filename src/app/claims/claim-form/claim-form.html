@@ -1,5 +1,5 @@
 @if (errCount()) {
-  <div class="banner err" role="alert" tabindex="-1">
+  <div class="banner err align-items-start m-2" role="alert" tabindex="-1">
     <i class="bi bi-exclamation-triangle-fill"></i>
     <strong>{{ errCount() }} field{{ errCount() > 1 ? 's need' : ' needs' }} fixing.</strong> Check the highlighted fields.
   </div>
@@ -14,7 +14,7 @@
     <label class="fld" [class.invalid]="e()['insRego']"><span class="req">Insured rego</span><input class="uppercase-input" [(ngModel)]="f().insRego" maxlength="7">@if (e()['insRego']) { <span class="err">{{ e()['insRego'] }}</span> }</label>
     <label class="fld">Rego state (optional)<select [(ngModel)]="f().regoState"><option value="">Select</option>@for (s of states; track s) { <option>{{ s }}</option> }</select></label>
     <label class="fld" [class.invalid]="e()['insEmail']">Insured email<input type="email" [(ngModel)]="f().insEmail">@if (e()['insEmail']) { <span class="err">{{ e()['insEmail'] }}</span> }</label>
-    <label class="fld" [class.invalid]="e()['insMobile']">Insured mobile<input [(ngModel)]="f().insMobile" inputmode="tel" placeholder="04xx xxx xxx">@if (e()['insMobile']) { <span class="err">{{ e()['insMobile'] }}</span> } @else { <span class="hint">Email or mobile is required.</span> }</label>
+    <label class="fld" [class.invalid]="e()['insMobile']"><span class="req">Insured mobile</span><input [(ngModel)]="f().insMobile" inputmode="tel" placeholder="04xx xxx xxx">@if (e()['insMobile']) { <span class="err">{{ e()['insMobile'] }}</span> } @else { <span class="hint">Email or mobile is required.</span> }</label>
   </div>
 </section>
 
@@ -54,7 +54,7 @@
       <div class="grid3">
         <label class="fld">Group name<select [(ngModel)]="t.group" (ngModelChange)="t.brand = ''"><option value="">Select or leave blank</option>@for (g of store.groupsOn('tp'); track g) { <option>{{ g }}</option> }</select></label>
         <label class="fld">Brand name<select [(ngModel)]="t.brand" [disabled]="!t.group"><option value="">Select</option>@for (b of store.brandsOf('tp', t.group); track b) { <option>{{ b }}</option> }</select></label>
-        <label class="fld" [class.invalid]="e()['tp' + i + 'rego']"><span class="req">Third party rego</span><input class="uppercase-input" [(ngModel)]="t.rego" maxlength="7">@if (e()['tp' + i + 'rego']) { <span class="err">{{ e()['tp' + i + 'rego'] }}</span> }</label>
+        <label class="fld" [class.invalid]="e()['tp' + i + 'rego']">Third party rego (optional)<input class="uppercase-input" [(ngModel)]="t.rego" maxlength="7">@if (e()['tp' + i + 'rego']) { <span class="err">{{ e()['tp' + i + 'rego'] }}</span> }</label>
         <label class="fld">Name<input [(ngModel)]="t.name"></label>
         <label class="fld" [class.invalid]="e()['tp' + i + 'email']">Email<input type="email" [(ngModel)]="t.email">@if (e()['tp' + i + 'email']) { <span class="err">{{ e()['tp' + i + 'email'] }}</span> }</label>
         <label class="fld" [class.invalid]="e()['tp' + i + 'mobile']">Mobile<input [(ngModel)]="t.mobile" inputmode="tel">@if (e()['tp' + i + 'mobile']) { <span class="err">{{ e()['tp' + i + 'mobile'] }}</span> }</label>

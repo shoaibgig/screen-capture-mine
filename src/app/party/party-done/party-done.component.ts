@@ -6,4 +6,9 @@ import { Toast } from '../../core/toast';
   templateUrl: './party-done.component.html',
   styleUrl: './party-done.component.scss',
 })
-export class PartyDoneComponent { token = input.required<string>(); private store = inject(Store); readonly toast = inject(Toast); readonly ctx = computed(() => this.store.partyByToken(this.token())); }
+export class PartyDoneComponent {
+  token = input.required<string>();
+  private store = inject(Store);
+  readonly toast = inject(Toast);
+  readonly ctx = computed(() => this.store.partyByToken(this.token()));
+}
