@@ -61,14 +61,8 @@
             <td class="col-actions">
               <div class="row-actions">
                 <button class="btn sm view" (click)="view.set(x)"><i class="bi bi-eye"></i> View</button>
-                @if (x.open) {
-                  <button class="btn sm pri ok" (click)="startDone(x)"><i class="bi bi-check-circle"></i> Complete</button>
-                  @if (x.type === 'Manual') {
-                    <button class="btn sm edit" (click)="startEdit(x)"><i class="bi bi-pencil-square"></i> Edit</button>
-                    <button class="btn sm danger danger" (click)="del.set(x)"><i class="bi bi-trash3"></i> Delete</button>
-                  }
-                } @else {
-                  <span class="xs muted">{{ x.outcome }}</span>
+                @if (x.open && x.type === 'Manual') {
+                  <button class="btn sm danger" (click)="del.set(x)"><i class="bi bi-trash3"></i> Delete</button>
                 }
               </div>
             </td>
@@ -93,7 +87,7 @@
           <span class="req">Claim</span>
           <select [(ngModel)]="f.claimId">
             <option value="">Select a claim</option>
-            @for (c of store.claims(); track c.id) {
+            @for (c of auth.claims(); track c.id) {
               <option [value]="c.id">{{ c.file }} · {{ c.claim }} · {{ c.rego }} · {{ c.parties[0].name }}</option>
             }
           </select>
@@ -202,10 +196,10 @@
     <footer class="drawer-footer">
       <button class="btn" (click)="view.set(null)"><i class="bi bi-x-lg"></i> Close</button>
       @if (x.open) {
-        <div class="drawer-footer-actions">
-          @if (x.type === 'Manual') { <button class="btn edit" (click)="startEdit(x); view.set(null)"><i class="bi bi-pencil-square"></i> Edit</button> }
-          <button class="btn pri ok" (click)="startDone(x); view.set(null)"><i class="bi bi-check-circle"></i> Complete</button>
-        </div>
+        @if (x.type === 'Manual') {
+          <button class="btn edit" (click)="startEdit(x); view.set(null)"><i class="bi bi-pencil-square"></i> Edit</button>
+        }
+        <button class="btn pri ok" (click)="startDone(x); view.set(null)"><i class="bi bi-check-circle"></i> Complete</button>
       }
     </footer>
   </aside>

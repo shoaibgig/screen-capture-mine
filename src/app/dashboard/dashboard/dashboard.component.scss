@@ -202,7 +202,8 @@
 }
 
 .col-actions {
-  text-align: right;
+  text-align: left;
+  white-space: nowrap;
 }
 
 .inline-group0 {
@@ -223,12 +224,14 @@
 }
 
 .inline-group4 {
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .inline-group5 {
   gap: 6px;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  min-height: 31px;
+  align-items: center;
 }
 
 .inline-group6 {

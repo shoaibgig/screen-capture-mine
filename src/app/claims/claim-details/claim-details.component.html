@@ -25,7 +25,7 @@
     <section class="card mb-2">
       <div class="card-header-bar"><h2>2. File adjuster</h2></div>
       <div class="kv">
-        <div><span>Name</span>{{ c.adj }}</div>
+        <div><span>Name</span>{{ c.adj || 'Unassigned' }}</div>
         <div><span>Email</span>{{ c.adjEmail }}</div>
         <div><span>Contact</span>{{ c.adjPhone }}</div>
       </div>

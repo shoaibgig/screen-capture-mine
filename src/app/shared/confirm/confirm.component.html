@@ -1,0 +1,22 @@
+<div class="overlay confirm-overlay" (click)="backdropCloses() && cancelled.emit()">
+  <div class="modal confirm-modal" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="card-header-bar">
+      <h2 class="confirm-title">{{ title() || 'Confirm' }}</h2>
+      <button type="button" class="btn icon-btn" (click)="cancelled.emit()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <p class="confirm-msg small"><ng-content /></p>
+    <div class="row confirm-actions">
+      <button type="button" class="btn" (click)="cancelled.emit()"><i class="bi bi-x-lg"></i> {{ cancelLabel() }}</button>
+      <button
+        type="button"
+        class="btn"
+        [class.danger]="danger()"
+        [class.pri]="!danger()"
+        [disabled]="confirmDisabled()"
+        (click)="confirmed.emit()"
+      >
+        <i class="bi" [class]="'bi ' + (confirmIcon() || (danger() ? 'bi-trash3' : 'bi-check2-circle'))"></i> {{ confirmLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

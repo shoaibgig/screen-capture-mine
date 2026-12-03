@@ -8,8 +8,8 @@
   <div class="card-header-bar"><h2>1. Insurer party</h2></div>
   <div class="grid3">
     <label class="fld" [class.invalid]="e()['claim']"><span class="req">Claim number</span><input [(ngModel)]="f().claim" [readonly]="editMode()" maxlength="20" placeholder="e.g. CLM-10482">@if (e()['claim']) { <span class="err">{{ e()['claim'] }}</span> } @else { <span class="hint">{{ editMode() ? 'Locked after creation.' : 'Must be unique. File # is created on save.' }}</span> }</label>
-    <label class="fld" [class.invalid]="e()['group']"><span class="req">Insurer group</span><select [(ngModel)]="f().group" (ngModelChange)="f().brand = ''"><option value="">Select</option>@for (g of store.groupsOn('ins'); track g) { <option>{{ g }}</option> }</select>@if (e()['group']) { <span class="err">{{ e()['group'] }}</span> }</label>
-    <label class="fld" [class.invalid]="e()['brand']"><span class="req">Brand</span><select [(ngModel)]="f().brand" [disabled]="!f().group"><option value="">{{ f().group ? 'Select' : 'Select group first' }}</option>@for (b of store.brandsOf('ins', f().group); track b) { <option>{{ b }}</option> }</select>@if (e()['brand']) { <span class="err">{{ e()['brand'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['group']"><span class="req">Insurer group</span><select [(ngModel)]="f().group" (ngModelChange)="groupChanged()"><option value="">Select</option>@for (g of auth.groupsOn(); track g) { <option>{{ g }}</option> }</select>@if (e()['group']) { <span class="err">{{ e()['group'] }}</span> }</label>
+    <label class="fld" [class.invalid]="e()['brand']"><span class="req">Brand</span><select [(ngModel)]="f().brand" (ngModelChange)="fixAdj()" [disabled]="!f().group"><option value="">{{ f().group ? 'Select' : 'Select group first' }}</option>@for (b of auth.brandsOf(f().group); track b) { <option>{{ b }}</option> }</select>@if (e()['brand']) { <span class="err">{{ e()['brand'] }}</span> }</label>
     <label class="fld" [class.invalid]="e()['insName']"><span class="req">Insured name</span><input [(ngModel)]="f().insName" maxlength="100">@if (e()['insName']) { <span class="err">{{ e()['insName'] }}</span> }</label>
     <label class="fld" [class.invalid]="e()['insRego']"><span class="req">Insured rego</span><input class="uppercase-input" [(ngModel)]="f().insRego" maxlength="7">@if (e()['insRego']) { <span class="err">{{ e()['insRego'] }}</span> }</label>
     <label class="fld">Rego state (optional)<select [(ngModel)]="f().regoState"><option value="">Select</option>@for (s of states; track s) { <option>{{ s }}</option> }</select></label>
@@ -21,9 +21,18 @@
 <section class="card mb-2">
   <div class="card-header-bar"><h2>2. File adjuster</h2></div>
   <div class="grid3">
-    <label class="fld" [class.invalid]="e()['adj']"><span class="req">Name</span><input [(ngModel)]="f().adj">@if (e()['adj']) { <span class="err">{{ e()['adj'] }}</span> }</label>
-    <label class="fld" [class.invalid]="e()['adjEmail']"><span class="req">Email</span><input type="email" [(ngModel)]="f().adjEmail">@if (e()['adjEmail']) { <span class="err">{{ e()['adjEmail'] }}</span> }</label>
-    <label class="fld" [class.invalid]="e()['adjPhone']"><span class="req">Contact number</span><input [(ngModel)]="f().adjPhone" inputmode="tel">@if (e()['adjPhone']) { <span class="err">{{ e()['adjPhone'] }}</span> }</label>
+    <label class="fld">Assigned adjuster
+      <select [ngModel]="f().adjEmail" (ngModelChange)="pickAdj($event)" [disabled]="!canAssign() || !f().brand">
+        <option value="">{{ f().brand ? 'Unassigned' : 'Select group and brand first' }}</option>
+        @for (u of adjOptions(); track u.id) { <option [value]="u.email">{{ u.id === auth.user()?.id ? 'Assign to me · ' : '' }}{{ u.first }} {{ u.last }}</option> }
+        @if (f().adjEmail && !adjOptions().some(x => x.email === f().adjEmail)) { <option [value]="f().adjEmail">{{ f().adj }}</option> }
+      </select>
+      @if (!canAssign()) { <span class="hint">Only a Party Admin can reassign a claim.</span> }
+      @else if (!f().adjEmail && f().brand) { <span class="hint">Until it’s assigned, only Party Admins can see this claim.</span> }
+      @else { <span class="hint">Only Adjusters with this insurer group and brand are listed.</span> }
+    </label>
+    <div class="fld"><span>Email</span><div class="small">{{ f().adjEmail || '—' }}</div></div>
+    <div class="fld"><span>Contact number</span><div class="small">{{ f().adjPhone || '—' }}</div></div>
   </div>
 </section>
 

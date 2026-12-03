@@ -1,0 +1,13 @@
+.dr { position: relative; }
+.dr-btn {
+  width: 100%; height: 38px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--surface);
+  color: var(--ink); border-radius: var(--radius-sm); padding: 0 11px; font: inherit; font-size: 0.875rem; font-weight: 400; cursor: pointer; text-align: left;
+}
+.dr-btn .bi { color: var(--muted); }
+.dr-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.dr-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-pop {
+  position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; min-width: 240px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}

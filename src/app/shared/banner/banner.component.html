@@ -1,0 +1,14 @@
+<div class="banner" [class]="'banner ' + kind()" [attr.role]="kind() === 'err' ? 'alert' : 'status'">
+  <i
+    class="bi"
+    [class.bi-exclamation-triangle-fill]="kind() === 'err'"
+    [class.bi-check-circle-fill]="kind() === 'ok'"
+    [class.bi-info-circle-fill]="kind() === 'info'"
+  ></i>
+  <span class="grow"><ng-content /></span>
+  @if (closable()) {
+    <button type="button" class="btn icon-btn x" (click)="closed.emit()" aria-label="Close message">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  }
+</div>

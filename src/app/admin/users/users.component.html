@@ -1,105 +1,436 @@
 <div class="page-header">
   <div>
     <h1 class="page-header-title">User Management</h1>
-    <p class="page-header-text">Manage staff roles, insurer group access, and account invitations.</p>
+    <p class="page-header-text">Manage staff roles, insurer group access and invitations.</p>
   </div>
-  <button class="btn pri sm pill" (click)="open(null)">
-    <i class="bi bi-person-plus"></i> Add user
-  </button>
+  <div class="row head-actions">
+    <button class="btn sm pill" [disabled]="!ready() || !filtered().length" (click)="export()"><i class="bi bi-download"></i> Export</button>
+    <button class="btn sm pill" [disabled]="!ready()" (click)="openBulk()"><i class="bi bi-upload"></i> Bulk add users</button>
+    <button class="btn pri sm pill" [disabled]="!ready()" (click)="openAdd()"><i class="bi bi-person-plus"></i> Add user</button>
+  </div>
 </div>
 
-<section class="card filter-bar">
-  <label class="fld search-field">Search<input type="search" [(ngModel)]="q" placeholder="Name or email"></label>
-  <label class="fld filter-field">Role<select [(ngModel)]="fRole"><option value="">All</option><option>Admin</option><option>Adjuster</option></select></label>
-  <label class="fld filter-field">Status<select [(ngModel)]="fStatus"><option value="">All</option><option>Active</option><option>Invited</option><option>Deactivated</option></select></label>
+@if (pageErr()) {
+  <sc-banner kind="err" [closable]="true" (closed)="pageErr.set('')" class="top-banner">{{ pageErr() }}</sc-banner>
+}
+
+<section class="card meta-card mt-2">
+  @if (isGsa()) {
+    <label class="fld org-pick">
+      Organisation
+      <select [ngModel]="pickedOrg()" (ngModelChange)="pickOrg($event)">
+        <option value="">Choose an organisation</option>
+        @for (o of store.orgs(); track o.id) {
+          <option [value]="o.id">{{ o.name }}{{ o.on ? '' : ' (deactivated)' }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (org(); as o) {
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-icon"><i class="bi bi-bank2"></i></span>
+        <div class="meta-text">
+          <span class="meta-label">Organisation</span>
+          <strong>{{ o.name }}</strong>
+          <span class="xs muted">{{ o.code }} · <span class="chip" [class]="'chip ' + (o.on ? 's-co' : 's-off')">{{ o.on ? 'Active' : 'Deactivated' }}</span></span>
+        </div>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon"><i class="bi bi-people"></i></span>
+        <div class="meta-text">
+          <span class="meta-label">Users</span>
+          <strong>{{ all().length }}</strong>
+          <span class="xs muted">{{ activeCount() }} active · {{ invitedCount() }} invited</span>
+        </div>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon"><i class="bi bi-person-badge"></i></span>
+        <div class="meta-text">
+          <span class="meta-label">Default Party Admin</span>
+          @if (!changing()) {
+            <strong>{{ defaultAdmin() ? name(defaultAdmin()!) : '—' }}</strong>
+            <span class="xs muted">{{ defaultAdmin()?.email }}</span>
+          } @else {
+            <div class="def-edit">
+              <div class="fld def-select">
+                <select [ngModel]="newDefault()" (ngModelChange)="newDefault.set($event)" aria-label="New Default Party Admin">
+                  <option value="">Choose a user</option>
+                  @for (u of defaultChoices(); track u.id) {
+                    <option [value]="u.id">{{ name(u) }} · {{ u.role }}</option>
+                  }
+                </select>
+              </div>
+              <button class="btn sm" (click)="cancelChange()"><i class="bi bi-x-lg"></i> Cancel</button>
+              <button class="btn sm pri" [disabled]="!newDefault()" (click)="confirmDefault.set(true)"><i class="bi bi-check2-circle"></i> Save</button>
+            </div>
+          }
+        </div>
+        @if (isGsa() && !changing()) {
+          <div class="row meta-actions top-right">
+            <button class="btn sm" (click)="changing.set(true)">Change</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
 </section>
 
-<div class="tbl-wrap">
-  <table class="users-table">
-    <thead>
-      <tr><th>User</th><th>Roles</th><th>Group access</th><th>Status</th><th>Last active</th><th class="col-actions">Actions</th></tr>
-    </thead>
-    <tbody>
-      @for (u of list(); track u.id) {
-        <tr>
-          <td>
-            <strong>{{ u.first }} {{ u.last }}{{ u.id === auth.userId() ? ' (you)' : '' }}</strong><br>
-            <span class="xs muted">{{ u.email }}</span>
-          </td>
-          <td>@for (r of u.roles; track r) { <span class="chip s-in role-chip">{{ r }}</span> }</td>
-          <td class="small">{{ access(u) }}</td>
-          <td><span class="chip" [class]="'chip ' + (u.status === 'Active' ? 's-co' : u.status === 'Invited' ? 's-rc' : 's-err')">{{ u.status }}</span></td>
-          <td class="small muted">{{ u.lastSeen }}</td>
-          <td class="col-actions">
-            <div class="row row-actions">
-              <button class="btn sm edit" (click)="open(u)"><i class="bi bi-pencil"></i> Edit</button>
-              <button class="btn sm" [class.ok]="u.status !== 'Active'" [class.danger]="u.status === 'Active'" (click)="act(u)" [disabled]="u.id === auth.userId()">
-                <i class="bi" [class.bi-send]="u.status === 'Invited'" [class.bi-person-check]="u.status === 'Deactivated'" [class.bi-person-dash]="u.status === 'Active'"></i>
-                {{ u.status === 'Invited' ? 'Resend invite' : u.status === 'Deactivated' ? 'Reactivate' : 'Deactivate' }}
-              </button>
-            </div>
-          </td>
-        </tr>
-      } @empty {
-        <tr><td colspan="6"><div class="empty">No users match these filters.</div></td></tr>
-      }
-    </tbody>
-  </table>
-</div>
-
-@if (f(); as f) {
-  <div class="overlay overlay-flush" (click)="f2(null)"></div>
-  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="uh">
-    <div class="card-header-bar">
-      <h2 id="uh">{{ f.id ? 'Edit user' : 'Add user' }}</h2>
-      <button class="btn icon-btn" (click)="f2(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
-    </div>
-
-    <div class="grid2">
-      <label class="fld" [class.invalid]="E['first']"><span class="req">First name</span><input [(ngModel)]="f.first" maxlength="50">@if (E['first']) { <span class="err">{{ E['first'] }}</span> }</label>
-      <label class="fld" [class.invalid]="E['last']"><span class="req">Last name</span><input [(ngModel)]="f.last" maxlength="50">@if (E['last']) { <span class="err">{{ E['last'] }}</span> }</label>
-    </div>
-
-    <label class="fld" [class.invalid]="E['email']">
-      <span class="req">Work email</span>
-      <input type="email" [(ngModel)]="f.email" [readonly]="!!f.id">
-      @if (E['email']) { <span class="err">{{ E['email'] }}</span> } @else if (f.id) { <span class="hint">Email is the sign-in and can’t be changed.</span> }
+@if (!ready()) {
+  <div class="card empty mt-2"><p>Choose an organisation to see its users.</p></div>
+} @else {
+  <section class="card filter-bar mt-2">
+    <label class="fld search-field">
+      Search
+      <input type="search" [ngModel]="q()" (ngModelChange)="q.set($event); page.set(1)" placeholder="Search by name or email" />
     </label>
-
-    <fieldset class="stack form-fieldset">
-      <legend class="filter-bar0">Roles</legend>
-      <label class="row small"><input type="checkbox" [checked]="f.roles.includes('Admin')" (change)="role('Admin')"><span><strong>Admin</strong> · setup and user management</span></label>
-      <label class="row small"><input type="checkbox" [checked]="f.roles.includes('Adjuster')" (change)="role('Adjuster')"><span><strong>Adjuster</strong> · claims, requests and files</span></label>
-      @if (E['role']) { <span class="err">{{ E['role'] }}</span> }
-    </fieldset>
-
-    <fieldset class="stack form-fieldset">
-      <legend class="filter-bar0">Insurer group access</legend>
-      <label class="row small"><input type="radio" name="acc" [checked]="f.allGroups" (change)="f.allGroups = true"><span><strong>All groups</strong> · includes groups added later</span></label>
-      <label class="row small"><input type="radio" name="acc" [checked]="!f.allGroups" (change)="f.allGroups = false"><strong>Selected groups and brands</strong></label>
-      @if (!f.allGroups) {
-        <ul class="tree">
-          @for (g of store.groups().ins; track g.name) {
-            <li>
-              <label class="row small filter-bar1"><input type="checkbox" [checked]="allOf(g.name)" (change)="grp(g.name)">{{ g.name }}</label>
-              <ul>
-                @for (b of g.brands; track b.name) {
-                  <li><label class="row small"><input type="checkbox" [checked]="f.access.includes(g.name + '|' + b.name)" (change)="brand(g.name + '|' + b.name)">{{ b.name }}{{ b.on ? '' : ' (inactive)' }}</label></li>
-                }
-              </ul>
-            </li>
-          }
-        </ul>
-      }
-      @if (E['acc']) { <span class="err">{{ E['acc'] }}</span> }
-    </fieldset>
-
-    @if (E['admin']) { <span class="err" role="alert">{{ E['admin'] }}</span> }
-
-    <div class="row filter-bar2">
-      <span class="spacer"></span>
-      <button class="btn" (click)="f2(null)"><i class="bi bi-x-lg"></i> Cancel</button>
-      <button class="btn pri" (click)="save()"><i class="bi bi-check2-circle"></i> {{ f.id ? 'Save changes' : 'Send invite' }}</button>
+    <div class="fld filter-field">Role<sc-multi-select [options]="roles" [value]="fRole()" (valueChange)="fRole.set($event); page.set(1)" /></div>
+    <div class="fld filter-field">Status<sc-multi-select [options]="statuses" [value]="fStatus()" (valueChange)="fStatus.set($event); page.set(1)" /></div>
+    <div class="fld filter-field">Insurer group<sc-multi-select [options]="groupOptions()" [value]="fGroup()" (valueChange)="setGroups($event)" /></div>
+    <div class="fld filter-field">
+      Brand<sc-multi-select [options]="brandOptions()" [value]="fBrand()" (valueChange)="fBrand.set($event); page.set(1)" [disabled]="!fGroup().length" />
     </div>
+    <div class="fld filter-field">Date added<sc-date-range [from]="from()" (fromChange)="from.set($event); page.set(1)" [to]="to()" (toChange)="to.set($event); page.set(1)" /></div>
+    @if (filtering()) {
+      <button type="button" class="btn ghost sm" (click)="clear()">Clear filters</button>
+    }
+  </section>
+
+  @if (filtered().length === 0) {
+    <div class="card empty mt-2">
+      <p>No users match your search.</p>
+      @if (filtering()) {
+        <button class="btn ghost sm" (click)="clear()">Clear filters</button>
+      }
+    </div>
+  } @else {
+    <div class="tbl-wrap mt-2">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            @if (isGsa()) {
+              <th>Organisation</th>
+            }
+            <th>Insurer groups</th>
+            <th>Status</th>
+            <th>Last active</th>
+            <th>Date added</th>
+            <th class="col-actions">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of rows(); track u.id) {
+            <tr>
+              <td><strong>{{ name(u) }}{{ u.id === auth.userId() ? ' (you)' : '' }}</strong></td>
+              <td class="small">{{ u.email }}</td>
+              <td>
+                {{ u.role }}
+                @if (u.isDefault) {
+                  <span class="chip s-purple default-tag">Default</span>
+                }
+              </td>
+              @if (isGsa()) {
+                <td class="small">{{ org()?.name }}</td>
+              }
+              <td class="small">{{ accessText(u) }}</td>
+              <td>
+                <span class="chip" [class]="'chip ' + chip(eff(u))">{{ eff(u) }}</span>
+                @if (u.emailFailed && eff(u) === 'Invited') {
+                  <span class="chip s-err not-delivered">Email not delivered</span>
+                }
+              </td>
+              <td class="small muted">{{ u.lastSeen }}</td>
+              <td class="small muted">{{ u.added }}</td>
+              <td class="col-actions"><button class="btn sm view" (click)="view(u)"><i class="bi bi-eye"></i> View</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pages() > 1) {
+      <div class="row pager mt-2">
+        <span class="small muted">Page {{ page() }} of {{ pages() }} · {{ filtered().length }} users</span>
+        <span class="spacer"></span>
+        <button class="btn sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)"><i class="bi bi-chevron-left"></i> Prev</button>
+        <button class="btn sm" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">Next <i class="bi bi-chevron-right"></i></button>
+      </div>
+    }
+  }
+}
+
+<!-- ============ Add / view / edit side panel ============ -->
+@if (mode(); as md) {
+  <div class="overlay overlay-flush" (click)="close()"></div>
+  <aside class="drawer user-drawer" role="dialog" aria-modal="true" aria-labelledby="uh">
+    <div class="card-header-bar">
+      <h2 id="uh">{{ md === 'add' ? 'Add user' : md === 'edit' ? 'Edit user' : (sel() ? name(sel()!) : 'User') }}</h2>
+      <button class="btn icon-btn" (click)="close()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="panel-body">
+    @if (panelMsg(); as pm) {
+      <sc-banner [kind]="pm.kind" [closable]="true" (closed)="panelMsg.set(null)">{{ pm.text }}</sc-banner>
+    }
+    @if (isGsa() && md === 'add') {
+      <p class="small mb-0"><span class="muted">Organisation:</span> <strong>{{ org()?.name }}</strong></p>
+    }
+
+    @if (md === 'view' && sel(); as u) {
+      <div class="profile">
+        <span class="avatar" aria-hidden="true">{{ initials(u) }}</span>
+        <div class="profile-text">
+          <strong class="profile-name">{{ name(u) }}{{ u.id === auth.userId() ? ' (you)' : '' }}</strong>
+          <span class="profile-email">{{ u.email }}</span>
+          <div class="profile-chips">
+            <span class="chip s-purple">{{ u.role }}</span>
+            @if (u.isDefault) {
+              <span class="chip s-purple">Default</span>
+            }
+            <span class="chip" [class]="'chip ' + chip(eff(u))">{{ eff(u) }}</span>
+            @if (u.emailFailed && eff(u) === 'Invited') {
+              <span class="chip s-err">Email not delivered</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <section class="info-card info-grid">
+        <div class="info-cell"><span class="info-label"><i class="bi bi-person"></i> First name</span><span class="info-val">{{ u.first || '—' }}</span></div>
+        <div class="info-cell"><span class="info-label"><i class="bi bi-person"></i> Last name</span><span class="info-val">{{ u.last || '—' }}</span></div>
+        <div class="info-cell"><span class="info-label"><i class="bi bi-telephone"></i> Phone</span><span class="info-val">{{ u.phone || '—' }}</span></div>
+        <div class="info-cell"><span class="info-label"><i class="bi bi-shield-check"></i> Role</span><span class="info-val">{{ u.role }}</span></div>
+        <div class="info-cell"><span class="info-label"><i class="bi bi-calendar-plus"></i> Date added</span><span class="info-val">{{ u.added }}</span></div>
+        <div class="info-cell"><span class="info-label"><i class="bi bi-clock-history"></i> Last active</span><span class="info-val">{{ u.lastSeen || '—' }}</span></div>
+        <div class="info-cell full"><span class="info-label"><i class="bi bi-diagram-3"></i> Insurer groups</span><span class="info-val">{{ accessText(u) }}</span></div>
+      </section>
+
+      <div class="stack action-stack">
+        @if (canResend(u)) {
+          <button class="btn" (click)="confirm.set('resend')"><i class="bi bi-send"></i> Resend invitation</button>
+        }
+        @if (canCancelInvite(u)) {
+          <button class="btn" (click)="confirm.set('cancelInvite')"><i class="bi bi-x-circle"></i> Cancel invitation</button>
+        }
+        @if (canDeactivate(u)) {
+          <button class="btn danger" (click)="deactivate()"><i class="bi bi-person-dash"></i> Deactivate</button>
+        }
+        @if (canReactivate(u)) {
+          <button class="btn ok" (click)="confirm.set('reactivate')"><i class="bi bi-person-check"></i> Reactivate</button>
+        }
+        @if (canDelete(u)) {
+          <button class="btn danger" (click)="confirm.set('delete')"><i class="bi bi-trash"></i> Delete</button>
+        }
+      </div>
+    } @else if (md !== 'view') {
+      <form id="userform" class="stack" (ngSubmit)="save()" autocomplete="off">
+        @let editing = sel();
+        <div class="grid2">
+          <label class="fld">First name<input name="first" [(ngModel)]="f.first" maxlength="200" /></label>
+          <label class="fld" [class.invalid]="E['last']">
+            <span class="req">Last name</span>
+            <input name="last" [(ngModel)]="f.last" maxlength="200" />
+            @if (E['last']) { <span class="err">{{ E['last'] }}</span> }
+          </label>
+        </div>
+
+        <label class="fld" [class.invalid]="E['email']">
+          <span class="req">Email</span>
+          <input name="email" type="email" [(ngModel)]="f.email" maxlength="254" [readonly]="md === 'edit' && !!editing && !canEditEmail(editing)" />
+          @if (E['email']) {
+            <span class="err">{{ E['email'] }}</span>
+            @if (hint) { <span class="hint">{{ hint }}</span> }
+          } @else {
+            <span class="hint">{{
+              md === 'add' ? 'Their sign-in email. Can’t be changed after the user is added.'
+              : editing && canEditEmail(editing) ? 'You can correct this until they first sign in. A new welcome email is sent.'
+              : 'Email is the sign-in and can’t be changed.'
+            }}</span>
+          }
+        </label>
+
+        <label class="fld" [class.invalid]="E['phone']">
+          Phone
+          <input name="phone" [(ngModel)]="f.phone" maxlength="30" inputmode="tel" placeholder="+61 400 000 000" />
+          @if (E['phone']) { <span class="err">{{ E['phone'] }}</span> }
+        </label>
+
+        <label class="fld" [class.invalid]="E['role']">
+          <span class="req">Role</span>
+          <select name="role" [ngModel]="f.role" (ngModelChange)="setRole($event)" [disabled]="md === 'edit' && !!editing && roleLocked(editing)">
+            <option value="">Choose a role</option>
+            <option>Party Admin</option>
+            <option>Adjuster</option>
+          </select>
+          @if (E['role']) { <span class="err">{{ E['role'] }}</span> }
+          @else if (md === 'edit' && editing && roleLocked(editing)) {
+            <span class="hint">{{ editing.isDefault ? 'The Default Party Admin’s role can’t be changed.' : 'You can’t change your own role.' }}</span>
+          }
+        </label>
+
+        @if (f.role) {
+          <fieldset class="stack form-fieldset" [class.invalid]="E['acc']">
+            <legend class="legend">Insurer group access</legend>
+            @if (f.role === 'Party Admin') {
+              <p class="small mb-0"><strong>All groups</strong> <span class="muted">· every Party Admin has access to all insurer groups and brands.</span></p>
+            } @else {
+              <label class="row small">
+                <input type="radio" name="acc" [checked]="f.allGroups" (change)="f.allGroups = true" />
+                <span><strong>All groups</strong> · includes groups added later</span>
+              </label>
+              <label class="row small">
+                <input type="radio" name="acc" [checked]="!f.allGroups" (change)="f.allGroups = false" />
+                <strong>Selected groups and brands</strong>
+              </label>
+              @if (!f.allGroups) {
+                <ul class="tree">
+                  @for (g of tree(); track g.name) {
+                    <li>
+                      <label class="row small tree-group">
+                        <input type="checkbox" [checked]="allOf(g.name)" (change)="grp(g.name)" />{{ g.name }}
+                      </label>
+                      <ul>
+                        @for (b of g.brands; track b) {
+                          <li>
+                            <label class="row small">
+                              <input type="checkbox" [checked]="f.access.includes(g.name + '|' + b)" (change)="brand(g.name + '|' + b)" />{{ b }}
+                            </label>
+                          </li>
+                        }
+                      </ul>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @if (E['acc']) { <span class="err" role="alert">{{ E['acc'] }}</span> }
+          </fieldset>
+        }
+
+      </form>
+    }
+    </div>
+    <footer class="drawer-footer">
+      @if (md === 'view') {
+        <button class="btn" (click)="close()"><i class="bi bi-x-lg"></i> Close</button>
+        @if (sel(); as u) {
+          @if (canEdit(u)) {
+            <button class="btn pri" (click)="startEdit()"><i class="bi bi-pencil"></i> Edit</button>
+          }
+        }
+      } @else {
+        <button type="button" class="btn" (click)="cancel()"><i class="bi bi-x-lg"></i> Cancel</button>
+        <button type="submit" form="userform" class="btn pri" [disabled]="md === 'add' ? !canSaveAdd() : !dirty()"><i class="bi bi-check2-circle"></i> Save</button>
+      }
+    </footer>
   </aside>
+}
+
+<!-- ============ Bulk add side panel ============ -->
+@if (bulkOpen()) {
+  <div class="overlay overlay-flush" (click)="closeBulk()"></div>
+  <aside class="drawer user-drawer" role="dialog" aria-modal="true" aria-labelledby="bh">
+    <div class="card-header-bar">
+      <h2 id="bh">Bulk add users</h2>
+      <button class="btn icon-btn" (click)="closeBulk()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="panel-body">
+    @if (isGsa()) {
+      <p class="small mb-0"><span class="muted">Organisation:</span> <strong>{{ org()?.name }}</strong></p>
+    }
+    <p class="small muted mb-0">Download the template, fill it in and upload it. Up to 500 users, 5 MB. Everyone added gets a welcome email.</p>
+    <div class="row">
+      <button class="btn sm" (click)="template('csv')"><i class="bi bi-filetype-csv"></i> Download template (CSV)</button>
+      <button class="btn sm" (click)="template('xlsx')"><i class="bi bi-file-earmark-excel"></i> Download template (Excel)</button>
+    </div>
+    <label class="upload" [class.invalid]="bulkErr()">
+      <i class="bi bi-cloud-arrow-up"></i>
+      <span>{{ bulkFile || 'Choose a CSV or Excel file' }}</span>
+      <input type="file" accept=".csv,.xlsx,.xls" (change)="onFile($event)" hidden />
+    </label>
+    @if (bulkErr()) {
+      <span class="err" role="alert">{{ bulkErr() }}</span>
+    }
+
+    @if (bulkRows(); as rows) {
+      @if (!bulkOk().length) {
+        <sc-banner kind="err">None of the rows can be added. Download the error report to fix them.</sc-banner>
+      }
+      <div class="grid2">
+        <div class="card sum"><span class="xs muted">Ready to add</span><strong>{{ bulkOk().length }}</strong></div>
+        <div class="card sum"><span class="xs muted">Rows with errors</span><strong>{{ bulkBad().length }}</strong></div>
+      </div>
+      @if (bulkBad().length) {
+        <div class="err-rows">
+          @for (r of bulkBad(); track r.n) {
+            <div class="err-row">
+              <strong>Row {{ r.n }}</strong> {{ r.raw['Email'] || r.raw['Last name'] }}
+              <ul>@for (e of r.errs; track e) { <li>{{ e }}</li> }</ul>
+            </div>
+          }
+        </div>
+        <button class="btn sm" (click)="errorReport()"><i class="bi bi-download"></i> Download error report</button>
+      }
+    }
+    </div>
+    <footer class="drawer-footer">
+      <button class="btn" (click)="closeBulk()"><i class="bi bi-x-lg"></i> Cancel</button>
+      <button class="btn pri" [disabled]="!bulkOk().length" (click)="addBulk()"><i class="bi bi-person-plus"></i> Add {{ bulkOk().length }} users</button>
+    </footer>
+  </aside>
+}
+
+<!-- ============ Confirmations ============ -->
+@if (discard()) {
+  <sc-confirm title="Discard changes?" confirmLabel="Discard changes" confirmIcon="bi-trash3" cancelLabel="Keep editing" [danger]="true" (confirmed)="discardChanges()" (cancelled)="discard.set(null)">
+    You have unsaved changes. If you leave now, they’ll be lost.
+  </sc-confirm>
+}
+@if (bulkDiscard()) {
+  <sc-confirm title="Discard changes?" confirmLabel="Discard changes" confirmIcon="bi-trash3" cancelLabel="Keep editing" [danger]="true" (confirmed)="discardBulk()" (cancelled)="bulkDiscard.set(false)">
+    You have unsaved changes. If you leave now, they’ll be lost.
+  </sc-confirm>
+}
+@if (confirm(); as c) {
+  @let u = sel();
+  @switch (c) {
+    @case ('resend') {
+      <sc-confirm title="Resend invitation" confirmLabel="Send" confirmIcon="bi-send" (confirmed)="run()" (cancelled)="confirm.set(null)">
+        Send a new invitation to {{ u?.email }}? Their current temporary password will stop working.
+      </sc-confirm>
+    }
+    @case ('cancelInvite') {
+      <sc-confirm title="Cancel invitation" confirmLabel="Cancel invitation" cancelLabel="Keep" [danger]="true" (confirmed)="run()" (cancelled)="confirm.set(null)">
+        Cancel the invitation for {{ u?.email }}? Their temporary password will stop working.
+      </sc-confirm>
+    }
+    @case ('deactivate') {
+      <sc-confirm title="Deactivate user" confirmLabel="Deactivate" [danger]="true" (confirmed)="run()" (cancelled)="confirm.set(null)">
+        Deactivate {{ u ? name(u) : '' }}? They won’t be able to sign in.
+      </sc-confirm>
+    }
+    @case ('reactivate') {
+      <sc-confirm title="Reactivate user" confirmLabel="Reactivate" confirmIcon="bi-person-check" (confirmed)="run()" (cancelled)="confirm.set(null)">
+        Reactivate {{ u ? name(u) : '' }}? They’ll be able to sign in again.
+      </sc-confirm>
+    }
+    @case ('delete') {
+      <sc-confirm title="Delete user" confirmLabel="Delete" [danger]="true" (confirmed)="run()" (cancelled)="confirm.set(null)">
+        Delete {{ u ? name(u) : '' }}? This can’t be undone.
+      </sc-confirm>
+    }
+    @case ('defaultEmail') {
+      <sc-confirm title="Change email" confirmLabel="Save and send" confirmIcon="bi-send" (confirmed)="commit(true)" (cancelled)="confirm.set(null)">
+        Change the Default Party Admin’s email to {{ f.email.trim() }}? A new welcome email will be sent to this address, and the current temporary password will stop working.
+      </sc-confirm>
+    }
+  }
+}
+@if (confirmDefault()) {
+  <sc-confirm title="Change Default Party Admin" confirmLabel="Change Default" (confirmed)="doChangeDefault()" (cancelled)="confirmDefault.set(false)">
+    Make {{ newDefaultUser() ? name(newDefaultUser()!) : '' }} the Default Party Admin for {{ org()?.name }}?
+    {{ defaultAdmin() ? name(defaultAdmin()!) : '' }} will become a Party Admin.
+  </sc-confirm>
 }

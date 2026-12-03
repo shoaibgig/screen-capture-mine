@@ -12,7 +12,7 @@
         <span class="chip s-in mono">{{ c.claim }}</span>
       </div>
       <p class="page-header-text">
-        {{ c.group }} · {{ c.brand }} · Insured rego <strong class="mono">{{ c.rego }}</strong> · {{ c.policy }} · Loss date {{ c.lossDate }} · Adjuster {{ c.adj }}
+        {{ c.group }} · {{ c.brand }} · Insured rego <strong class="mono">{{ c.rego }}</strong> · {{ c.policy }} · Loss date {{ c.lossDate }} · Adjuster {{ c.adj || 'Unassigned' }}
       </p>
     </div>
   </div>

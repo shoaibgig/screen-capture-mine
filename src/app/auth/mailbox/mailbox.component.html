@@ -1,0 +1,39 @@
+<div class="wrap">
+  <div class="row">
+    <h1 class="mb-0">Demo mailbox</h1>
+    <span class="spacer"></span>
+    <a class="btn sm pill" routerLink="/login"><i class="bi bi-arrow-left"></i> Back to sign in</a>
+  </div>
+  <p class="small muted">
+    Demo only: SceneCapture has no mail server here, so the emails it would send appear in this list.
+    Temporary passwords are only ever shown in an email like these, never inside the app.
+  </p>
+  @for (m of store.mails(); track m.id) {
+    <article class="card mail">
+      <div class="meta xs muted">
+        <span>To: {{ m.to }}</span><span>From: SceneCapture (no-reply)</span><span>{{ m.at }}</span>
+        @if (m.failed) {
+          <span class="chip s-err">Not delivered</span>
+        }
+      </div>
+      <strong>{{ m.subject }}</strong>
+      <p class="mb-0">{{ m.greeting }}</p>
+      <p class="mb-0">{{ m.body }}</p>
+      @if (m.details?.length) {
+        <div class="details">
+          @for (d of m.details; track d) {
+            <div>{{ d }}</div>
+          }
+        </div>
+      }
+      @if (m.button) {
+        <div><a class="btn pri sm" [routerLink]="m.button.link">{{ m.button.label }}</a></div>
+      }
+      @if (m.footer) {
+        <p class="xs muted mb-0">{{ m.footer }}</p>
+      }
+    </article>
+  } @empty {
+    <div class="card empty">No emails yet.</div>
+  }
+</div>

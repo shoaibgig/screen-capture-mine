@@ -1,1 +1,5 @@
-<div class="card empty"><h1>You don’t have access to this page</h1><p>Ask an admin to give you the right role in User management.</p></div>
+<div class="card empty">
+  <i class="bi bi-shield-lock muted" style="font-size: 2.2rem"></i>
+  <h1>{{ claim() ? 'You don’t have access to this claim.' : 'You don’t have access to this page.' }}</h1>
+  <a class="btn pri sm pill" [routerLink]="auth.home()">Go to my home page</a>
+</div>

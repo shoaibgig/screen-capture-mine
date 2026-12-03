@@ -1,33 +1,112 @@
-  <div class="ed" role="dialog" aria-modal="true" aria-label="Draw your diagram">
-    <header class="row"><button class="btn sm" (click)="closed.emit()" aria-label="Close drawing tool">✕</button><strong class="title">Draw your diagram</strong><button class="btn sm pri" (click)="save()"><i class="bi bi-check2-circle"></i> Save</button></header>
-    <div class="top">
-      <ol class="steps" aria-label="Drawing steps">
-        @for (n of ['Vehicles and signs', 'Paths', 'Impact']; track n; let i = $index) { <li [class.on]="i + 1 <= step()" [class.cur]="i + 1 === step()"><span></span>{{ i + 1 }} {{ n }}</li> }
-      </ol>
-      <p class="small hint-text">{{ hint() }}</p>
-      <div class="fixed small"><span><strong>Road layout:</strong> {{ d().layout }}</span>@if (roadName()) { <span><strong>Roads:</strong> {{ roadName() }}{{ cross() ? ' and ' + cross() : '' }}</span> }<span><strong>Vehicles:</strong> {{ vehLine() }}</span><span class="hint layout-summary">From your answers. To change them, close the drawing tool and edit those answers.</span></div>
-    </div>
-    <div class="canvas" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up()" [innerHTML]="svg() | safeHtml"></div>
-    <div class="tools">
-      <div class="row"><button class="btn sm" (click)="preview()">▶ Preview</button>@if (step() === 1 && ai()) { <button class="btn sm" (click)="useAi()">Use AI positions</button> }</div>
-      @if (step() === 1) {
-        <strong class="small">Signs and markings <span class="muted optional-label">(optional)</span></strong>
-        <div class="tray" role="toolbar" aria-label="Add a sign or marking">
-          @for (k of signKinds; track k) { <button class="chipbtn" (click)="addSign(k)"><span [innerHTML]="signIcon(k) | safeHtml"></span>{{ k }}</button> }
-        </div>
-        @if (selSign(); as g) {
-          <div class="row"><strong class="small">{{ g.kind }}</strong>
-            @if (g.kind === 'Text label') { <input class="inp label-input" [(ngModel)]="labelText" placeholder="e.g. Church St" maxlength="30"><button class="btn sm" (click)="setLabel()"><i class="bi bi-check-lg"></i> Set text</button> }
-            <button class="btn sm" (click)="turn(-45)">⟲ Turn</button><button class="btn sm" (click)="turn(45)">⟳ Turn</button><button class="btn sm danger" (click)="delSign()"><i class="bi bi-trash3"></i> Delete</button></div>
-        } @else if (selVeh(); as v) {
-          <div class="row"><strong class="small">{{ v.label }} · {{ v.kind }}</strong><button class="btn sm" (click)="turn(-45)">⟲ Turn</button><button class="btn sm" (click)="turn(45)">⟳ Turn</button></div>
-        } @else { <span class="hint">Tap a vehicle to turn it, or a sign to turn or delete it.</span> }
+<div class="ed" role="dialog" aria-modal="true" aria-label="Draw your diagram">
+  <header class="row">
+    <button class="btn sm" (click)="closed.emit()" aria-label="Close drawing tool">✕</button
+    ><strong class="title">Draw your diagram</strong
+    ><button class="btn sm pri" (click)="save()"><i class="bi bi-check2-circle"></i> Save</button>
+  </header>
+  <div class="top">
+    <ol class="steps" aria-label="Drawing steps">
+      @for (n of ['Vehicles and signs', 'Paths', 'Impact']; track n; let i = $index) {
+        <li [class.on]="i + 1 <= step()" [class.cur]="i + 1 === step()">
+          <span></span>{{ i + 1 }} {{ n }}
+        </li>
       }
-      @if (step() === 2) {
-        <div class="row">@for (v of d().items; track v.id) { <button class="btn sm" [class.pri]="sel() === v.id" (click)="sel.set(v.id)">{{ v.label }} · {{ v.kind }}{{ v.path.length ? ' ✓' : '' }}</button> }
-          @if (selVeh()?.path?.length) { <button class="btn sm" (click)="clearPath()">Clear {{ selVeh()!.label }}’s path</button> }</div>
+    </ol>
+    <p class="small hint-text">{{ hint() }}</p>
+    <div class="fixed small">
+      <span><strong>Road layout:</strong> {{ d().layout }}</span>
+      @if (roadName()) {
+        <span><strong>Roads:</strong> {{ roadName() }}{{ cross() ? ' and ' + cross() : '' }}</span>
       }
-      @if (step() === 3) { <div class="row">@if (d().impact) { <button class="btn sm" (click)="clearImpact()"><i class="bi bi-x-circle"></i> Clear impact</button> } @else { <span class="hint">No impact marked yet.</span> }</div> }
+      <span><strong>Vehicles:</strong> {{ vehLine() }}</span
+      ><span class="hint layout-summary"
+        >From your answers. To change them, close the drawing tool and edit those answers.</span
+      >
     </div>
-    <footer class="row"><button class="btn back-button" (click)="back()"><i class="bi bi-arrow-left"></i> {{ step() === 1 ? 'Cancel' : 'Back' }}</button><button class="btn pri back-button" (click)="next()">{{ step() < 3 ? 'Next: ' + (step() === 1 ? 'Paths' : 'Impact') : 'Save drawing' }}</button></footer>
   </div>
+  <div
+    class="canvas"
+    (pointerdown)="down($event)"
+    (pointermove)="move($event)"
+    (pointerup)="up()"
+    [innerHTML]="svg() | safeHtml"
+  ></div>
+  <div class="tools">
+    <div class="row">
+      <button class="btn sm" (click)="preview()">▶ Preview</button>
+      @if (step() === 1 && ai()) {
+        <button class="btn sm" (click)="useAi()">Use AI positions</button>
+      }
+    </div>
+    @if (step() === 1) {
+      <strong class="small"
+        >Signs and markings <span class="muted optional-label">(optional)</span></strong
+      >
+      <div class="tray" role="toolbar" aria-label="Add a sign or marking">
+        @for (k of signKinds; track k) {
+          <button class="chipbtn" (click)="addSign(k)">
+            <span [innerHTML]="signIcon(k) | safeHtml"></span>{{ k }}
+          </button>
+        }
+      </div>
+      @if (selSign(); as g) {
+        <div class="row">
+          <strong class="small">{{ g.kind }}</strong>
+          @if (g.kind === 'Text label') {
+            <input
+              class="inp label-input"
+              [(ngModel)]="labelText"
+              placeholder="e.g. Church St"
+              maxlength="30"
+            /><button class="btn sm" (click)="setLabel()">
+              <i class="bi bi-check-lg"></i> Set text
+            </button>
+          }
+          <button class="btn sm" (click)="turn(-45)">⟲ Turn</button
+          ><button class="btn sm" (click)="turn(45)">⟳ Turn</button
+          ><button class="btn sm danger" (click)="delSign()">
+            <i class="bi bi-trash3"></i> Delete
+          </button>
+        </div>
+      } @else if (selVeh(); as v) {
+        <div class="row">
+          <strong class="small">{{ v.label }} · {{ v.kind }}</strong
+          ><button class="btn sm" (click)="turn(-45)">⟲ Turn</button
+          ><button class="btn sm" (click)="turn(45)">⟳ Turn</button>
+        </div>
+      } @else {
+        <span class="hint">Tap a vehicle to turn it, or a sign to turn or delete it.</span>
+      }
+    }
+    @if (step() === 2) {
+      <div class="row">
+        @for (v of d().items; track v.id) {
+          <button class="btn sm" [class.pri]="sel() === v.id" (click)="sel.set(v.id)">
+            {{ v.label }} · {{ v.kind }}{{ v.path.length ? ' ✓' : '' }}
+          </button>
+        }
+        @if (selVeh()?.path?.length) {
+          <button class="btn sm" (click)="clearPath()">Clear {{ selVeh()!.label }}’s path</button>
+        }
+      </div>
+    }
+    @if (step() === 3) {
+      <div class="row">
+        @if (d().impact) {
+          <button class="btn sm" (click)="clearImpact()">
+            <i class="bi bi-x-circle"></i> Clear impact
+          </button>
+        } @else {
+          <span class="hint">No impact marked yet.</span>
+        }
+      </div>
+    }
+  </div>
+  <footer class="row">
+    <button class="btn back-button" (click)="back()">
+      <i class="bi bi-arrow-left"></i> {{ step() === 1 ? 'Cancel' : 'Back' }}</button
+    ><button class="btn pri back-button" (click)="next()">
+      {{ step() < 3 ? 'Next: ' + (step() === 1 ? 'Paths' : 'Impact') : 'Save drawing' }}
+    </button>
+  </footer>
+</div>

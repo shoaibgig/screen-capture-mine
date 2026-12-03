@@ -1,0 +1,41 @@
+.filter-bar { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+.search-field { flex: 2 1 220px; }
+.filter-field { flex: 1 1 160px; }
+.org-table { min-width: 760px; }
+.overlay-flush { padding: 0; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent, #377dff); font-weight: 600; cursor: pointer; text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+.pager { align-items: center; }
+
+/* Side panel: about 40% of the screen. */
+.org-drawer { width: clamp(380px, 40vw, 640px); }
+.sec { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 6px 0 0; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; }
+.kv dt { color: var(--muted); font-weight: 500; }
+.kv dd { margin: 0; word-break: break-word; }
+/* View panel: profile header + grouped info cards (same as the user view). */
+.profile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--accent-soft), var(--surface2)); }
+.avatar { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.2rem; font-weight: 700; letter-spacing: 0.03em; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
+.profile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profile-name { font-size: 1.1rem; line-height: 1.3; word-break: break-word; }
+.profile-email { color: var(--muted); font-size: 0.85rem; word-break: break-all; }
+.profile-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.info-group { display: flex; flex-direction: column; gap: 6px; }
+.info-card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+.info-cell { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; background: var(--surface); min-width: 0; }
+.info-cell.full { grid-column: 1 / -1; }
+.info-label { color: var(--muted); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.info-label i { color: var(--accent); margin-right: 4px; }
+.info-val { font-weight: 500; font-size: 0.92rem; word-break: break-word; }
+.panel-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; gap: 8px; }
+
+/* Side panel: header, scrolling body, footer pinned to the bottom (same as the Diaries drawer). */
+.user-drawer, .org-drawer { padding: 0; gap: 0; overflow: hidden; }
+.user-drawer > .card-header-bar, .org-drawer > .card-header-bar { padding: 18px 24px; }
+.panel-body { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.drawer-footer {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: stretch; gap: 8px;
+  padding: 14px 24px; border-top: 1px solid var(--line); background: var(--surface);
+}
+.drawer-footer .btn { justify-content: center; white-space: nowrap; }

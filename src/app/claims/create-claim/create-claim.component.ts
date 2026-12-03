@@ -211,9 +211,10 @@ export class CreateClaimComponent implements OnInit {
       regoState: '',
       insEmail: '',
       insMobile: '',
-      adj: this.auth.name(),
-      adjEmail: u?.email || '',
-      adjPhone: '1300 000 000',
+      // An Adjuster creating a claim is the assigned adjuster by default (Assign to me). A Party Admin chooses.
+      adj: u?.role === 'Adjuster' ? this.auth.name() : '',
+      adjEmail: u?.role === 'Adjuster' ? u.email : '',
+      adjPhone: u?.role === 'Adjuster' ? u.phone || '1300 000 000' : '',
       lossDate: '',
       status: 'Open',
       policy: '',
@@ -233,7 +234,7 @@ export class CreateClaimComponent implements OnInit {
     }
     let id = '';
     this.store.mut((st) => {
-      const c = newClaim(st, this.form, this.auth.name());
+      const c = newClaim(st, this.form, this.auth.name(), this.auth.user()!.orgId);
       st.claims.unshift(c);
       id = c.id;
     });
@@ -332,9 +333,9 @@ export class CreateClaimComponent implements OnInit {
           regoState: g('Rego state'),
           insEmail: g('Insured email'),
           insMobile: cleanPhone(g('Insured mobile')),
-          adj: g('Adjuster name') || this.auth.name(),
-          adjEmail: g('Adjuster email') || this.auth.user()?.email || '',
-          adjPhone: g('Adjuster contact') || '1300 000 000',
+          adj: '',
+          adjEmail: g('Adjuster email'),
+          adjPhone: '',
           lossDate: isoFromDmy(g('Loss date')),
           status: g('Claim status') || 'Open',
           policy: g('Policy type'),
@@ -383,10 +384,23 @@ export class CreateClaimComponent implements OnInit {
           if (isNaN(+d) || d.toISOString().slice(0, 10) !== f.lossDate)
             E['lossDate'] = `${this.rawDates[n]} is not a valid date`;
         }
-        if (f.group && !this.store.groupsOn('ins').includes(f.group))
-          E['group'] = 'not an active group';
-        else if (f.brand && !this.store.brandsOf('ins', f.group).includes(f.brand))
+        if (f.group && !this.auth.groupsOn().includes(f.group))
+          E['group'] = 'not an active group you can use';
+        else if (f.brand && !this.auth.brandsOf(f.group).includes(f.brand))
           E['brand'] = `not an active brand of ${f.group}`;
+        // Assigned adjuster: the file's Adjuster email, otherwise the creator (Adjuster) or unassigned (Party Admin).
+        {
+          const me = this.auth.user()!,
+            elig = f.group && f.brand ? this.auth.eligibleAdjusters(f.group, f.brand) : [],
+            pick = f.adjEmail
+              ? elig.find((x) => x.email.toLowerCase() === f.adjEmail.toLowerCase())
+              : me.role === 'Adjuster' ? elig.find((x) => x.id === me.id) : undefined;
+          if (f.adjEmail && !pick && f.group && f.brand)
+            E['adjEmail'] = 'not an active Adjuster with this group and brand';
+          f.adj = pick ? `${pick.first} ${pick.last}`.trim() : '';
+          f.adjEmail = pick ? pick.email : '';
+          f.adjPhone = pick ? pick.phone || '1300 000 000' : '';
+        }
         if (f.policy && !this.store.lovOn('policy').includes(f.policy))
           E['policy'] = 'not an active value';
         if (!this.store.lovOn('cstatus').includes(f.status)) E['status'] = 'not an active value';
@@ -421,7 +435,7 @@ export class CreateClaimComponent implements OnInit {
     const skipped = this.rows().length - ok.length;
     this.store.mut((st) => {
       made = ok.map((r) => {
-        const c = newClaim(st, r.f, this.auth.name());
+        const c = newClaim(st, r.f, this.auth.name(), this.auth.user()!.orgId);
         st.claims.unshift(c);
         return c;
       });

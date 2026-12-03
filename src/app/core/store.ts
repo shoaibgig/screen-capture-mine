@@ -12,7 +12,9 @@ import {
 import {
   SEED_GROUPS,
   SEED_LOV,
+  SEED_MAILS,
   SEED_NOTICES,
+  SEED_ORGS,
   SEED_SETUP,
   SEED_USERS,
   seedClaims,
@@ -23,8 +25,12 @@ import { State } from './store-state';
 import { addDays, dmy, nowStamp, todayIso } from './util';
 export type { State };
 
-const KEY = 'scenecapture-demo-v2';
+const KEY = 'scenecapture-demo-v3';
 const fresh = (): State => ({
+  orgs: structuredClone(SEED_ORGS),
+  audit: [],
+  mails: structuredClone(SEED_MAILS),
+  resets: [],
   claims: seedClaims(),
   diaries: seedDiaries(),
   lov: structuredClone(SEED_LOV),
@@ -46,6 +52,8 @@ export class Store {
   readonly lov = computed(() => this.s().lov);
   readonly groups = computed(() => this.s().groups);
   readonly users = computed(() => this.s().users);
+  readonly orgs = computed(() => this.s().orgs);
+  readonly mails = computed(() => this.s().mails);
   readonly setup = computed(() => this.s().setup);
   readonly notices = computed(() => this.s().notices);
 
@@ -100,6 +108,43 @@ export class Store {
       .filter((b) => b.on)
       .map((b) => b.name);
   }
+  /** Why a party link can't open the portal, or '' when it works. Also finds links that were replaced by a newer request. */
+  linkState(token: string): { state: 'ok' | 'replaced' | 'expired' | 'received' | 'inactive' | 'invalid'; ctx: { claim: Claim; party: Party; idx: number } | null } {
+    const ctx = this.partyByToken(token);
+    if (!ctx) {
+      for (const c of this.claims()) {
+        const i = c.parties.findIndex((p) => p.oldTokens?.includes(token));
+        if (i > -1) {
+          const org = this.orgs().find((o) => o.id === c.orgId);
+          return { state: org && !org.on ? 'inactive' : 'replaced', ctx: { claim: c, party: c.parties[i], idx: i } };
+        }
+      }
+      return { state: 'invalid', ctx: null };
+    }
+    const org = this.orgs().find((o) => o.id === ctx.claim.orgId);
+    if (org && !org.on) return { state: 'inactive', ctx: null };
+    const p = ctx.party;
+    if (p.status === 'Received' || p.status === 'Completed') return { state: 'received', ctx };
+    if (p.status === 'Initiated' && p.sentAt && Date.now() - p.sentAt > 24 * 3600e3) return { state: 'expired', ctx };
+    return { state: 'ok', ctx };
+  }
+  /** Records the first time a party opens their link. */
+  recordOpen(token: string) {
+    const x = this.partyByToken(token);
+    if (!x || x.party.openedAt) return;
+    this.mut((st) => {
+      const c = st.claims.find((q) => q.id === x.claim.id)!;
+      const p = c.parties[x.idx];
+      p.openedAt = nowStamp();
+      c.log.unshift(`${p.role} opened their link · ${p.openedAt}`);
+    });
+  }
+  /** A new request replaces the party's old link. */
+  private rotate(p: Party) {
+    p.oldTokens = [...(p.oldTokens || []), p.token];
+    p.token = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+    p.openedAt = undefined;
+  }
   partyByToken(token: string): { claim: Claim; party: Party; idx: number } | null {
     for (const c of this.claims()) {
       const i = c.parties.findIndex((p) => p.token === token);
@@ -149,7 +194,7 @@ export class Store {
       BrandName: c.brand,
       ClaimNumber: c.claim,
       LossDate: c.lossDate,
-      SecureLink: `${location.origin}/party/${p.token}`,
+      SecureLink: `${location.origin}/p/${p.token}`,
       AdjusterName: c.adj,
       AdjusterPhone: c.adjPhone,
       FollowUpNumber: '1',
@@ -236,6 +281,7 @@ export class Store {
         return;
       }
       const again = p.status === 'Received';
+      if (p.sentAt) this.rotate(p);
       p.err = '';
       p.status = 'Initiated';
       p.mode = chans.join(' + ');
@@ -284,6 +330,7 @@ export class Store {
         err = 'No usable channel for change request messages';
         return;
       }
+      this.rotate(p);
       p.cr = cr;
       p.status = 'Initiated';
       p.mode = chans.join(' + ');

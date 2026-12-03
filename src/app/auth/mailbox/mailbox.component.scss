@@ -1,0 +1,6 @@
+:host { display: block; min-height: 100vh; background: var(--surface2); padding: 24px 16px; }
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.mail { display: flex; flex-direction: column; gap: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.details { background: var(--surface2); border-radius: 8px; padding: 10px 12px; font-family: monospace; font-size: 0.85rem; }
+.details div { margin: 2px 0; }

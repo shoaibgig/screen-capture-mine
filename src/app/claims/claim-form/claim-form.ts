@@ -1,6 +1,8 @@
 import { Component, inject, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Auth } from '../../core/auth';
 import { Claim } from '../../core/models';
+import { fullName } from '../../core/users';
 import { Store } from '../../core/store';
 import { RE, STATES, SUBURBS, cleanPhone, isoFromDmy, dmy, todayIso } from '../../core/util';
 
@@ -104,10 +106,6 @@ export function validateClaim(
   if (f.insEmail && !RE.email.test(f.insEmail)) E['insEmail'] = 'Enter a valid email address.';
   if (f.insMobile && !RE.mobile.test(cleanPhone(f.insMobile)))
     E['insMobile'] = 'Mobile: 10 digits starting with 04.';
-  if ((f.adj || '').trim().length < 2) E['adj'] = 'Enter the adjuster’s name.';
-  if (!RE.email.test(f.adjEmail || '')) E['adjEmail'] = 'Enter a valid email address.';
-  if (!RE.phone.test(cleanPhone(f.adjPhone)) && !RE.mobile.test(cleanPhone(f.adjPhone)))
-    E['adjPhone'] = 'Enter an Australian phone number.';
   if (!f.lossDate) E['lossDate'] = 'Enter the loss date.';
   else if (f.lossDate > todayIso()) E['lossDate'] = 'Loss date can’t be in the future.';
   req('status');
@@ -134,6 +132,7 @@ export const dmyOf = dmy;
 })
 export class ClaimFormComponent {
   readonly store = inject(Store);
+  readonly auth = inject(Auth);
   f = model.required<ClaimForm>();
   /** Errors from the last submit attempt. */
   submitted = input<Record<string, string>>({}, { alias: 'e' });
@@ -147,6 +146,33 @@ export class ClaimFormComponent {
     const live: Record<string, string> = {};
     for (const k of Object.keys(sub)) if (now[k]) live[k] = now[k];
     return live;
+  }
+  /** Anyone can assign while creating a claim. After that only a Party Admin can reassign. */
+  canAssign() {
+    return !this.editMode() || this.auth.has('Party Admin');
+  }
+  adjOptions() {
+    const f = this.f();
+    return f.group && f.brand ? this.auth.eligibleAdjusters(f.group, f.brand) : [];
+  }
+  pickAdj(email: string) {
+    const u = this.adjOptions().find((x) => x.email === email),
+      f = this.f();
+    f.adj = u ? fullName(u) : '';
+    f.adjEmail = u ? u.email : '';
+    f.adjPhone = u ? u.phone || '1300 000 000' : '';
+  }
+  /** After the group or brand changes, keep the adjuster only if they still have that group and brand. */
+  groupChanged() {
+    this.f().brand = '';
+    this.fixAdj();
+  }
+  fixAdj() {
+    const f = this.f(),
+      opts = this.adjOptions();
+    if (f.adjEmail && opts.some((x) => x.email === f.adjEmail)) return;
+    const me = this.auth.user();
+    this.pickAdj(this.auth.has('Adjuster') && me && opts.some((x) => x.id === me.id) ? me.email : '');
   }
   readonly states = STATES;
   readonly today = todayIso();

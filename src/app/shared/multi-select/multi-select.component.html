@@ -1,0 +1,27 @@
+<div class="ms">
+  <button
+    type="button"
+    class="ms-btn"
+    [disabled]="disabled()"
+    (click)="open.set(!open())"
+    [attr.aria-expanded]="open()"
+  >
+    <span class="ms-text" [class.is-empty]="!value().length">{{ summary() }}</span>
+    <i class="bi bi-chevron-down"></i>
+  </button>
+  @if (open()) {
+    <div class="ms-pop" role="listbox" aria-multiselectable="true">
+      @for (o of options(); track o) {
+        <label class="ms-opt">
+          <input type="checkbox" [checked]="value().includes(o)" (change)="toggle(o)" />
+          <span>{{ o }}</span>
+        </label>
+      } @empty {
+        <span class="xs muted ms-empty">No options</span>
+      }
+      @if (value().length) {
+        <button type="button" class="ms-clear" (click)="value.set([])">Clear selection</button>
+      }
+    </div>
+  }
+</div>

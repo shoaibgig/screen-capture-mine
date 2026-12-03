@@ -19,9 +19,14 @@ export class DashboardComponent {
   readonly store = inject(Store);
   private toast = inject(Toast);
   private router = inject(Router);
-  private auth = inject(Auth);
+  readonly auth = inject(Auth);
   /** Adjusters only see their own context, so the adjuster filter/column is for admins. */
-  readonly showAdj = computed(() => this.auth.has('Admin'));
+  readonly showAdj = computed(() => this.auth.has('Party Admin'));
+  /** Why an Adjuster sees no claims at all (empty-state message). */
+  readonly noAccess = computed(() => {
+    const u = this.auth.user();
+    return u?.role === 'Adjuster' && !u.allGroups && !u.access.length;
+  });
   readonly statuses = STATUSES;
   q = '';
   fGroup = '';
@@ -49,7 +54,7 @@ export class DashboardComponent {
     );
   }
   readonly tiles = computed(() => {
-    const all = this.store.claims().flatMap((c) => c.parties);
+    const all = this.auth.claims().flatMap((c) => c.parties);
     return [
       { k: 'Not initiated', label: 'Not initiated' },
       { k: 'Initiated', label: 'Initiated · awaiting party' },
@@ -58,7 +63,7 @@ export class DashboardComponent {
     ].map((t) => ({ ...t, n: all.filter((p) => p.status === t.k).length }));
   });
   adjusters() {
-    return [...new Set(this.store.claims().map((c) => c.adj))];
+    return [...new Set(this.auth.claims().map((c) => c.adj).filter(Boolean))];
   }
   active() {
     return [this.q, this.fGroup, this.fPolicy, this.fAdj, this.fStatus, this.fDate].filter(Boolean)
@@ -68,7 +73,7 @@ export class DashboardComponent {
     const q = this.q.toLowerCase(),
       from = this.fDate === 'custom' ? this.dFrom : this.fDate ? addDays(-+this.fDate) : '',
       to = this.fDate === 'custom' ? this.dTo : this.fDate ? todayIso() : '';
-    return this.store
+    return this.auth
       .claims()
       .filter(
         (c) =>

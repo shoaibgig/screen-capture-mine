@@ -52,6 +52,10 @@
             <p class="muted subtitle">Sign in to continue to your account</p>
           </div>
 
+          @if (flash.msg(); as m) {
+            <sc-banner [kind]="m.kind" [closable]="true" (closed)="flash.close()" class="login-flash">{{ m.text }}</sc-banner>
+          }
+
           @if (err) {
             <div class="alert-danger-custom" role="alert">
               <i class="bi bi-exclamation-triangle-fill"></i>
@@ -62,7 +66,7 @@
           <form class="stack" (ngSubmit)="go()">
             <div>
               <label class="form-label" for="scLoginEmail">Your email</label>
-              <div class="input-group-merge" [class.invalid]="err">
+              <div class="input-group-merge" [class.invalid]="err || emailErr">
                 <span class="input-icon-left"><i class="bi bi-envelope"></i></span>
                 <input
                   id="scLoginEmail"
@@ -72,9 +76,12 @@
                   [(ngModel)]="email"
                   placeholder="email@address.com"
                   autocomplete="username"
-                  required
+                  maxlength="254"
                 />
               </div>
+              @if (emailErr) {
+                <span class="err" role="alert">{{ emailErr }}</span>
+              }
             </div>
 
             <div>
@@ -89,7 +96,6 @@
                   [(ngModel)]="pw"
                   placeholder="Enter password"
                   autocomplete="current-password"
-                  required
                 />
                 <button
                   type="button"
@@ -102,7 +108,9 @@
               </div>
             </div>
 
-            <button class="btn-primary-custom" type="submit">
+            <a class="small forgot-link" routerLink="/forgot-password">Forgot password?</a>
+
+            <button class="btn-primary-custom" type="submit" [disabled]="!ready">
               <span>Sign in</span>
               <i class="bi bi-arrow-right submit-arrow"></i>
             </button>
@@ -111,10 +119,14 @@
           <div class="demo">
             <strong class="small">Demo accounts <span class="muted demo-hint">(password demo123)</span></strong>
             <div class="row demo-account-row">
+              <button type="button" class="btn sm pill" (click)="quick('gsa@demo.com.au')">GSA</button>
+              <button type="button" class="btn sm pill" (click)="quick('admin@demo.com.au')">Party Admin</button>
               <button type="button" class="btn sm pill" (click)="quick('adjuster@demo.com.au')">Adjuster</button>
-              <button type="button" class="btn sm pill" (click)="quick('admin@demo.com.au')">Admin</button>
-              <button type="button" class="btn sm pill" (click)="quick('both@demo.com.au')">Admin + Adjuster</button>
             </div>
+            <p class="xs muted demo-mail">
+              Emails the app sends (welcome, reset link) appear in the
+              <a routerLink="/demo-mailbox">demo mailbox</a>.
+            </p>
           </div>
 
           <div class="login-card-footer">

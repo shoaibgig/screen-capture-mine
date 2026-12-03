@@ -7,7 +7,7 @@
   <!-- Vertical Sidebar (Claim Match Style) -->
   <aside class="cm-sidebar" [class.open]="navOpen()" aria-label="Sidebar Navigation">
     <div class="sidebar-header">
-      <a routerLink="/dashboard" class="sidebar-brand" (click)="navOpen.set(false)">
+      <a [routerLink]="auth.home()" class="sidebar-brand" (click)="navOpen.set(false)">
         @if (!sidebarCollapsed()) {
           <img
             src="assets/svg/logos/gigaforce-Logo-new.webp"
@@ -37,7 +37,16 @@
     </div>
 
     <nav class="sidebar-nav" aria-label="Main">
-      @if (auth.has('Adjuster')) {
+      @if (auth.has('GSA')) {
+        <div class="nav-item">
+          <a class="nav-link" routerLink="/organisations" routerLinkActive="active" (click)="navOpen.set(false)">
+            <i class="bi bi-bank2 nav-icon"></i>
+            <span class="nav-link-title">Organisation Dashboard</span>
+          </a>
+        </div>
+      }
+
+      @if (auth.hasAny('Party Admin', 'Adjuster')) {
         <div class="nav-item">
           <a
             class="nav-link"
@@ -51,7 +60,7 @@
         </div>
       }
 
-      @if (auth.has('Admin')) {
+      @if (auth.hasAny('GSA', 'Party Admin')) {
         <div class="dropdown-header">Administration</div>
 
         <div class="nav-item">
@@ -70,10 +79,12 @@
 
           @if (setupOpen()) {
             <div class="nav-collapse">
-              <a class="nav-link sub-link" routerLink="/setup/lov" routerLinkActive="active" (click)="navOpen.set(false)">
-                <i class="bi bi-list-ul nav-icon"></i>
-                <span class="nav-link-title">LOV Setup</span>
-              </a>
+              @if (auth.has('GSA')) {
+                <a class="nav-link sub-link" routerLink="/setup/lov" routerLinkActive="active" (click)="navOpen.set(false)">
+                  <i class="bi bi-list-ul nav-icon"></i>
+                  <span class="nav-link-title">LOV Setup</span>
+                </a>
+              }
               <a class="nav-link sub-link" routerLink="/setup/groups" routerLinkActive="active" (click)="navOpen.set(false)">
                 <i class="bi bi-building nav-icon"></i>
                 <span class="nav-link-title">Insurer Group Setup</span>
@@ -171,7 +182,7 @@
           <i class="bi bi-list menu-icon"></i>
         </button>
 
-        <a routerLink="/dashboard" class="header-brand">
+        <a [routerLink]="auth.home()" class="header-brand">
           <span class="sc-mark" aria-hidden="true">SC</span>
           <span class="sc-title">SceneCapture</span>
           <span class="sc-tag">Auto</span>
@@ -215,7 +226,7 @@
               </div>
 
               <div class="notif-list">
-                @for (n of store.notices().slice(0, 12); track n.id) {
+                @for (n of notices().slice(0, 12); track n.id) {
                   <a
                     class="notif-item"
                     [class.unread]="!n.read"
@@ -264,7 +275,7 @@
             </div>
             <div class="account-meta">
               <span class="account-name">{{ auth.name() }}</span>
-              <span class="account-role">{{ auth.user()?.roles?.join(' + ') }}</span>
+              <span class="account-role">{{ auth.user()?.role }}</span>
             </div>
             <i class="bi bi-chevron-down xs muted"></i>
           </button>
@@ -275,7 +286,7 @@
                 <div class="avatar-circle"><span>{{ initials() }}</span></div>
                 <div class="menu-icon1">
                   <div class="account-name">{{ auth.name() }}</div>
-                  <div class="xs muted">{{ auth.user()?.roles?.join(' + ') }}</div>
+                  <div class="xs muted">{{ auth.user()?.role }}</div>
                 </div>
               </div>
               <div class="popover-divider"></div>
@@ -300,8 +311,24 @@
 
     <!-- Main Content -->
     <main class="cm-main" id="main">
+      @if (flash.msg(); as m) {
+        <sc-banner class="page-flash" [kind]="m.kind" [closable]="true" (closed)="flash.close()">{{ m.text }}</sc-banner>
+      }
       <router-outlet />
     </main>
+
+    @if (idle.warning(); as secs) {
+      <sc-confirm
+        title="Are you still there?"
+        confirmLabel="Stay signed in"
+        cancelLabel="Sign out"
+        [backdropCloses]="false"
+        (confirmed)="idle.stay()"
+        (cancelled)="logout()"
+      >
+        You’ll be signed out in {{ mmss(secs) }}. Any unsaved changes will be lost.
+      </sc-confirm>
+    }
 
     <!-- Footer (Claim Match Style) -->
     <footer class="cm-footer">

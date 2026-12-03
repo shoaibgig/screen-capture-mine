@@ -23,10 +23,6 @@
   height: 34px;
 }
 
-.diaries-tabs {
-  padding: 0 20px;
-}
-
 .table-flat {
   border: 0;
   border-radius: 0;
@@ -40,7 +36,7 @@
 .col-actions {
   width: 1%;
   white-space: nowrap;
-  text-align: right;
+  text-align: left;
 }
 
 .row-actions {
@@ -48,7 +44,7 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .row-actions .btn {
@@ -176,16 +172,17 @@
 }
 
 .drawer-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
   gap: 8px;
   padding: 14px 24px;
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
 
-.drawer-footer-actions {
-  display: flex;
-  gap: 8px;
+.drawer-footer .btn {
+  justify-content: center;
+  white-space: nowrap;
 }

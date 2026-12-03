@@ -1,4 +1,10 @@
-export type Role = 'Admin' | 'Adjuster';
+export type Role = 'GSA' | 'Party Admin' | 'Adjuster';
+export type UserStatus =
+  | 'Invited'
+  | 'Invite expired'
+  | 'Invitation cancelled'
+  | 'Active'
+  | 'Deactivated';
 export type PartyStatus = 'Not initiated' | 'Initiated' | 'Received' | 'Completed';
 export type Channel = 'SMS' | 'Email' | 'WhatsApp';
 export type VehicleKind =
@@ -6,15 +12,64 @@ export type VehicleKind =
 
 export interface User {
   id: string;
+  /** Insurer organisation. Empty for the GSA. */
+  orgId: string;
   first: string;
   last: string;
   email: string;
+  phone: string;
+  /** Current password. While `pwSet` is false this is the temporary password from the welcome email. */
   password: string;
-  roles: Role[];
+  pwSet: boolean;
+  pwHistory: string[];
+  role: Role;
+  isDefault: boolean;
   allGroups: boolean;
   access: string[];
-  status: 'Active' | 'Invited' | 'Deactivated';
+  status: UserStatus;
+  /** DD/MM/YYYY or "Never". */
   lastSeen: string;
+  added: string;
+  /** When the latest welcome email was sent (ms). Temporary password lasts 72 hours from this. */
+  invitedAt: number;
+  emailFailed: boolean;
+  fails: number;
+  lockedUntil: number;
+}
+export interface Org {
+  id: string;
+  name: string;
+  code: string;
+  on: boolean;
+  first: string;
+  last: string;
+  email: string;
+  phone: string;
+  created: string;
+}
+export interface AuditEntry {
+  at: string;
+  by: string;
+  text: string;
+}
+/** A message "sent" by the demo. There is no mail server, so these appear in the demo mailbox. */
+export interface Mail {
+  id: number;
+  to: string;
+  subject: string;
+  greeting: string;
+  body: string;
+  details?: string[];
+  button?: { label: string; link: string };
+  footer?: string;
+  at: string;
+  failed?: boolean;
+}
+export interface ResetToken {
+  token: string;
+  email: string;
+  at: number;
+  used: boolean;
 }
 export interface DamagePoint {
   x: number;
@@ -122,6 +177,10 @@ export interface Party {
   sentAt: number;
   err: string;
   token: string;
+  /** Links replaced by a newer request. They show the "link replaced" page. */
+  oldTokens?: string[];
+  /** Date and time the link was first opened. */
+  openedAt?: string;
   statement: Statement | null;
   versions: Statement[];
   ov: Channel[] | null;
@@ -139,6 +198,7 @@ export interface FileNode {
 }
 export interface Claim {
   id: string;
+  orgId: string;
   file: string;
   claim: string;
   group: string;

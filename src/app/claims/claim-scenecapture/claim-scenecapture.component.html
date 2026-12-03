@@ -9,7 +9,7 @@
       <div><span>Loss date</span>{{ c.lossDate }}</div>
       <div><span>Loss location</span>{{ c.suburb }} {{ c.state }} {{ c.postcode }}</div>
       <div><span>Insured</span>{{ c.parties[0].name }} · <strong class="mono">{{ c.rego }}</strong></div>
-      <div><span>File adjuster</span>{{ c.adj }}</div>
+      <div><span>File adjuster</span>{{ c.adj || 'Unassigned' }}</div>
     </div>
   </section>
 

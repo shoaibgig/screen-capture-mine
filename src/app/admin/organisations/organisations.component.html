@@ -1,0 +1,242 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">Organisation Dashboard</h1>
+    <p class="page-header-text">Every insurer organisation that uses SceneCapture.</p>
+  </div>
+  <button class="btn pri sm pill" (click)="openCreate()"><i class="bi bi-plus-lg"></i> Create organisation</button>
+</div>
+
+<section class="card filter-bar mt-2">
+  <label class="fld search-field">
+    Search
+    <input type="search" [ngModel]="q()" (ngModelChange)="q.set($event); page.set(1)" placeholder="Search by name or short code" />
+  </label>
+  <label class="fld filter-field">
+    Status
+    <select [ngModel]="status()" (ngModelChange)="status.set($event); page.set(1)">
+      <option>All</option>
+      <option>Active</option>
+      <option>Deactivated</option>
+    </select>
+  </label>
+  <div class="fld filter-field">
+    Date created
+    <sc-date-range [from]="from()" (fromChange)="from.set($event); page.set(1)" [to]="to()" (toChange)="to.set($event); page.set(1)" />
+  </div>
+  @if (filtering()) {
+    <button type="button" class="btn ghost sm" (click)="clear()">Clear filters</button>
+  }
+</section>
+
+@if (store.orgs().length === 0) {
+  <div class="card empty mt-2">
+    <p>No organisations yet. Create the first one.</p>
+    <button class="btn pri sm pill" (click)="openCreate()">Create organisation</button>
+  </div>
+} @else if (filtered().length === 0) {
+  <div class="card empty mt-2">
+    <p>No organisations match your search.</p>
+    <button class="btn ghost sm" (click)="clear()">Clear filters</button>
+  </div>
+} @else {
+  <div class="tbl-wrap mt-2">
+    <table class="org-table">
+      <thead>
+        <tr>
+          <th>Organisation name</th>
+          <th>Short code</th>
+          <th>Status</th>
+          <th>Users</th>
+          <th>Main contact</th>
+          <th>Date created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of rows(); track o.id) {
+          <tr>
+            <td><button type="button" class="link-btn" (click)="openView(o)">{{ o.name }}</button></td>
+            <td class="mono">{{ o.code }}</td>
+            <td><span class="chip" [class]="'chip ' + (o.on ? 's-co' : 's-off')">{{ o.on ? 'Active' : 'Deactivated' }}</span></td>
+            <td>{{ activeUsers(o) }}</td>
+            <td>{{ contact(o) }}<br /><span class="xs muted">{{ o.email }}</span></td>
+            <td>{{ o.created }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (pages() > 1) {
+    <div class="row pager mt-2">
+      <span class="small muted">Page {{ page() }} of {{ pages() }} · {{ filtered().length }} organisations</span>
+      <span class="spacer"></span>
+      <button class="btn sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)"><i class="bi bi-chevron-left"></i> Prev</button>
+      <button class="btn sm" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">Next <i class="bi bi-chevron-right"></i></button>
+    </div>
+  }
+}
+
+@if (mode(); as md) {
+  <div class="overlay overlay-flush" (click)="close()"></div>
+  <aside class="drawer org-drawer" role="dialog" aria-modal="true" aria-labelledby="oh">
+    <div class="card-header-bar">
+      <h2 id="oh">{{ md === 'create' ? 'Create organisation' : md === 'edit' ? 'Edit organisation' : (org()?.name ?? 'Organisation') }}</h2>
+      <button class="btn icon-btn" (click)="close()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="panel-body">
+    @if (panelMsg(); as pm) {
+      <sc-banner [kind]="pm.kind" [closable]="true" (closed)="panelMsg.set(null)">{{ pm.text }}</sc-banner>
+    }
+
+    @if (md === 'view') {
+      @if (org(); as o) {
+        <div class="profile">
+          <span class="avatar" aria-hidden="true">{{ (o.code || o.name).slice(0, 2).toUpperCase() }}</span>
+          <div class="profile-text">
+            <strong class="profile-name">{{ o.name }}</strong>
+            <span class="profile-email">{{ o.code }}</span>
+            <div class="profile-chips">
+              <span class="chip" [class]="'chip ' + (o.on ? 's-co' : 's-off')">{{ o.on ? 'Active' : 'Deactivated' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-group">
+          <h3 class="sec">Details</h3>
+          <section class="info-card info-grid">
+            <div class="info-cell"><span class="info-label"><i class="bi bi-building"></i> Organisation name</span><span class="info-val">{{ o.name }}</span></div>
+            <div class="info-cell"><span class="info-label"><i class="bi bi-hash"></i> Short code</span><span class="info-val mono">{{ o.code }}</span></div>
+            <div class="info-cell full"><span class="info-label"><i class="bi bi-calendar-plus"></i> Date created</span><span class="info-val">{{ o.created }}</span></div>
+          </section>
+        </div>
+
+        <div class="info-group">
+          <h3 class="sec">Main contact</h3>
+          <section class="info-card info-grid">
+            <div class="info-cell"><span class="info-label"><i class="bi bi-person"></i> First name</span><span class="info-val">{{ o.first || '—' }}</span></div>
+            <div class="info-cell"><span class="info-label"><i class="bi bi-person"></i> Last name</span><span class="info-val">{{ o.last || '—' }}</span></div>
+            <div class="info-cell"><span class="info-label"><i class="bi bi-envelope"></i> Email</span><span class="info-val">{{ o.email }}</span></div>
+            <div class="info-cell"><span class="info-label"><i class="bi bi-telephone"></i> Phone</span><span class="info-val">{{ o.phone || '—' }}</span></div>
+          </section>
+        </div>
+
+        <div class="info-group">
+          <h3 class="sec">Default Party Admin</h3>
+          <section class="info-card info-grid">
+            <div class="info-cell"><span class="info-label"><i class="bi bi-person-badge"></i> Name</span><span class="info-val">{{ dname(o) }}</span></div>
+            <div class="info-cell"><span class="info-label"><i class="bi bi-envelope"></i> Email</span><span class="info-val">{{ defaultAdmin(o)?.email || '—' }}</span></div>
+          </section>
+        </div>
+      }
+    } @else {
+      <form id="orgform" class="stack" (ngSubmit)="save()" autocomplete="off">
+        <h3 class="sec">Details</h3>
+        <label class="fld" [class.invalid]="E['name']">
+          <span class="req">Organisation name</span>
+          <input name="name" [(ngModel)]="f.name" maxlength="200" />
+          @if (E['name']) { <span class="err">{{ E['name'] }}</span> }
+        </label>
+        <label class="fld" [class.invalid]="E['code']">
+          <span class="req">Short code</span>
+          <input name="code" class="uppercase-input" [(ngModel)]="f.code" maxlength="10" [readonly]="md === 'edit'" />
+          @if (E['code']) { <span class="err">{{ E['code'] }}</span> }
+          @else { <span class="hint">{{ md === 'edit' ? 'Can’t be changed after saving.' : '2–10 letters or numbers. Can’t be changed after saving.' }}</span> }
+        </label>
+
+        <h3 class="sec">Main contact</h3>
+        <div class="grid2">
+          <label class="fld">
+            First name
+            <input name="first" [(ngModel)]="f.first" (ngModelChange)="sync()" maxlength="200" />
+          </label>
+          <label class="fld" [class.invalid]="E['last']">
+            <span class="req">Last name</span>
+            <input name="last" [(ngModel)]="f.last" (ngModelChange)="sync()" maxlength="200" />
+            @if (E['last']) { <span class="err">{{ E['last'] }}</span> }
+          </label>
+        </div>
+        <label class="fld" [class.invalid]="E['email']">
+          <span class="req">Email</span>
+          <input name="email" type="email" [(ngModel)]="f.email" (ngModelChange)="sync()" maxlength="254" />
+          @if (E['email']) { <span class="err">{{ E['email'] }}</span> }
+        </label>
+        <label class="fld" [class.invalid]="E['phone']">
+          Phone
+          <input name="phone" [(ngModel)]="f.phone" maxlength="30" placeholder="+61 2 9123 4567" inputmode="tel" />
+          @if (E['phone']) { <span class="err">{{ E['phone'] }}</span> }
+        </label>
+
+        <h3 class="sec">Default Party Admin</h3>
+        @if (md === 'create') {
+          <label class="row small">
+            <input type="checkbox" name="same" [checked]="f.same" [disabled]="!f.same && !canSame()" (change)="toggleSame()" />
+            Same as main contact
+          </label>
+          <div class="grid2">
+            <label class="fld">
+              First name
+              <input name="dFirst" [(ngModel)]="f.dFirst" [readonly]="f.same" maxlength="200" />
+            </label>
+            <label class="fld" [class.invalid]="E['dLast']">
+              <span class="req">Last name</span>
+              <input name="dLast" [(ngModel)]="f.dLast" [readonly]="f.same" maxlength="200" />
+              @if (E['dLast']) { <span class="err">{{ E['dLast'] }}</span> }
+            </label>
+          </div>
+          <label class="fld" [class.invalid]="E['dEmail']">
+            <span class="req">Email</span>
+            <input name="dEmail" type="email" [(ngModel)]="f.dEmail" [readonly]="f.same" maxlength="254" />
+            @if (E['dEmail']) { <span class="err">{{ E['dEmail'] }}</span> }
+            @else { <span class="hint">They get a welcome email with a temporary password.</span> }
+          </label>
+        } @else {
+          <dl class="kv">
+            <dt>Name</dt><dd>{{ dname(org()!) }}</dd>
+            <dt>Email</dt><dd>{{ defaultAdmin(org()!)?.email || '—' }}</dd>
+          </dl>
+          <p class="hint">Change the Default Party Admin in User management.</p>
+        }
+
+      </form>
+    }
+    </div>
+    <footer class="drawer-footer">
+      @if (md === 'view') {
+        @if (org(); as o) {
+          @if (o.on) {
+            <button class="btn danger" (click)="deactivate()"><i class="bi bi-slash-circle"></i> Deactivate</button>
+          } @else {
+            <button class="btn ok" (click)="confirm.set('reactivate')"><i class="bi bi-arrow-counterclockwise"></i> Reactivate</button>
+          }
+        }
+        <button class="btn pri" (click)="startEdit()"><i class="bi bi-pencil"></i> Edit</button>
+      } @else {
+        <button type="button" class="btn" (click)="cancel()"><i class="bi bi-x-lg"></i> Cancel</button>
+        <button type="submit" form="orgform" class="btn pri" [disabled]="!canSave()"><i class="bi bi-check2-circle"></i> Save</button>
+      }
+    </footer>
+  </aside>
+}
+
+@if (discard()) {
+  <sc-confirm
+    title="Discard changes?"
+    confirmLabel="Discard changes"
+    cancelLabel="Keep editing"
+    [danger]="true"
+    (confirmed)="discardChanges()"
+    (cancelled)="discard.set(null)"
+  >
+    You have unsaved changes. If you leave now, they’ll be lost.
+  </sc-confirm>
+}
+@if (confirm() === 'deactivate') {
+  <sc-confirm title="Deactivate organisation" confirmLabel="Deactivate" [danger]="true" (confirmed)="doDeactivate()" (cancelled)="confirm.set(null)">
+    Deactivate {{ org()?.name }}? The Default Party Admin will be deactivated, pending invitations will stop working, its parties' links will stop working, and no requests or follow-ups will be sent.
+  </sc-confirm>
+}
+@if (confirm() === 'reactivate') {
+  <sc-confirm title="Reactivate organisation" confirmLabel="Reactivate" confirmIcon="bi-arrow-counterclockwise" (confirmed)="doReactivate()" (cancelled)="confirm.set(null)">
+    Reactivate {{ org()?.name }}? Only the Default Party Admin will be reactivated and sent an Access restored email. Other users will stay deactivated.
+  </sc-confirm>
+}

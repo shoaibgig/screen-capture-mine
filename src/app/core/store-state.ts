@@ -1,5 +1,21 @@
-import { Claim, Diary, InsurerGroup, LovList, Notice, Setup, User } from './models';
+import {
+  AuditEntry,
+  Claim,
+  Diary,
+  InsurerGroup,
+  LovList,
+  Mail,
+  Notice,
+  Org,
+  ResetToken,
+  Setup,
+  User,
+} from './models';
 export interface State {
+  orgs: Org[];
+  audit: AuditEntry[];
+  mails: Mail[];
+  resets: ResetToken[];
   claims: Claim[];
   diaries: Diary[];
   lov: LovList[];

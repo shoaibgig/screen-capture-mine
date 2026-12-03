@@ -64,6 +64,17 @@ export class GroupSetupComponent {
       this.err = 'This name already exists.';
       return;
     }
+    // An Adjuster who has every brand of a group gets a new brand in that group automatically.
+    if (!f.edit && f.g > -1 && this.t() === 'ins') {
+      const g = L[f.g],
+        keys = g.brands.filter((b) => b.on).map((b) => g.name + '|' + b.name);
+      this.store.mut((s) =>
+        s.users.forEach((u) => {
+          if (u.role === 'Adjuster' && !u.allGroups && keys.length && keys.every((k) => u.access.includes(k)))
+            u.access.push(g.name + '|' + name);
+        }),
+      );
+    }
     this.mut((l) => {
       if (f.edit) {
         const o: any = f.edit.b === null ? l[f.edit.g] : l[f.edit.g].brands[f.edit.b];

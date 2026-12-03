@@ -1,0 +1,21 @@
+<div class="dr">
+  <button type="button" class="dr-btn" (click)="open.set(!open())" [attr.aria-expanded]="open()">
+    <i class="bi bi-calendar3"></i>
+    <span class="dr-text">{{ label() }}</span>
+  </button>
+  @if (open()) {
+    <div class="dr-pop">
+      <label class="fld">From
+        <input type="date" [ngModel]="from()" (ngModelChange)="setFrom($event)" [max]="to() || today" />
+      </label>
+      <label class="fld">To
+        <input type="date" [ngModel]="to()" (ngModelChange)="setTo($event)" [min]="from()" [max]="today" />
+      </label>
+      <div class="row">
+        <button type="button" class="btn xs ghost" (click)="clear()">Clear</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn xs pri" (click)="open.set(false)">Done</button>
+      </div>
+    </div>
+  }
+</div>

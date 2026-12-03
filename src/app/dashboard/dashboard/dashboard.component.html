@@ -229,13 +229,26 @@
         } @empty {
           <tr>
             <td colspan="11">
-              <div class="empty">
-                <i class="bi bi-search muted inline-group6"></i>
-                <strong>No claims match these filters.</strong>
-                <button class="btn sm pill" (click)="clear()">
-                  <i class="bi bi-arrow-counterclockwise"></i> Clear filters
-                </button>
-              </div>
+              @if (auth.claims().length === 0) {
+                <div class="empty">
+                  <i class="bi bi-folder2-open muted inline-group6"></i>
+                  <strong>{{
+                    noAccess()
+                      ? 'You haven’t been given access to any insurer groups yet. Contact your Party Admin.'
+                      : auth.has('Adjuster')
+                        ? 'No claims are assigned to you yet.'
+                        : 'No claims yet.'
+                  }}</strong>
+                </div>
+              } @else {
+                <div class="empty">
+                  <i class="bi bi-search muted inline-group6"></i>
+                  <strong>No claims match these filters.</strong>
+                  <button class="btn sm pill" (click)="clear()">
+                    <i class="bi bi-arrow-counterclockwise"></i> Clear filters
+                  </button>
+                </div>
+              }
             </td>
           </tr>
         }

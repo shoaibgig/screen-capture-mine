@@ -16,22 +16,22 @@ type Tab = 'overdue' | 'today' | 'upcoming' | 'open' | 'done';
 })
 export class DiariesComponent {
   claimId = input<string | null>(null);
-  readonly store = inject(Store); private auth = inject(Auth); private toast = inject(Toast);
+  readonly store = inject(Store); readonly auth = inject(Auth); private toast = inject(Toast);
   readonly today = todayIso(); dmy = dmy; type = '';
   readonly tab = signal<Tab>('open');
   readonly form = signal<Partial<Diary> | null>(null); readonly done = signal<Diary | null>(null); readonly del = signal<Diary | null>(null); readonly view = signal<Diary | null>(null);
   fe: Record<string, string> = {}; origDue = ''; reason = ''; repeat = 'Does not repeat'; outcome = ''; outErr = false;
-  private base = computed(() => this.store.diaries().filter(d => !this.claimId() || d.claimId === this.claimId()));
+  private base = computed(() => this.store.diaries().filter(d => this.auth.claimIds().has(d.claimId) && (!this.claimId() || d.claimId === this.claimId())));
   state(x: Diary) { return !x.open ? 'Done' : x.due < this.today ? 'Overdue' : x.due === this.today ? 'Due today' : 'Upcoming'; }
   cls(x: Diary) { return ({ Overdue: 's-err', 'Due today': 's-rc', Upcoming: 's-ni', Done: 's-co' } as any)[this.state(x)]; }
   readonly tabs = computed(() => { const o = this.base().filter(d => d.open), c = (k: string) => o.filter(d => this.state(d) === k).length;
     return this.claimId() ? [{ k: 'open' as Tab, label: `Open (${o.length})` }, { k: 'done' as Tab, label: `Completed (${this.base().length - o.length})` }]
-      : [{ k: 'overdue' as Tab, label: `Overdue (${c('Overdue')})` }, { k: 'today' as Tab, label: `Due today (${c('Due today')})` }, { k: 'upcoming' as Tab, label: `Upcoming (${c('Upcoming')})` }, { k: 'open' as Tab, label: `All open (${o.length})` }, { k: 'done' as Tab, label: 'Completed' }]; });
+      : [{ k: 'open' as Tab, label: `All open (${o.length})` }, { k: 'overdue' as Tab, label: `Overdue (${c('Overdue')})` }, { k: 'today' as Tab, label: `Due today (${c('Due today')})` }, { k: 'upcoming' as Tab, label: `Upcoming (${c('Upcoming')})` }, { k: 'done' as Tab, label: `Completed (${this.base().length - o.length})` }]; });
   readonly summary = computed(() => { const o = this.base().filter(d => d.open); return `${o.length} open · ${o.filter(d => this.state(d) === 'Overdue').length} overdue`; });
   list() { const t = this.tab(); const m: any = { overdue: 'Overdue', today: 'Due today', upcoming: 'Upcoming' };
     return this.base().filter(d => (!this.type || d.type === this.type) && (t === 'done' ? !d.open : d.open && (t === 'open' || this.state(d) === m[t]))).sort((a, b) => t === 'done' ? b.due.localeCompare(a.due) : a.due.localeCompare(b.due)); }
   file(id: string) { return this.store.claim(id)?.file || id; }
-  owners() { return this.store.users().filter(u => u.status === 'Active' && u.roles.includes('Adjuster')).map(u => `${u.first} ${u.last}`).concat('Recoveries team'); }
+  owners() { return this.store.users().filter(u => u.status === 'Active' && u.role === 'Adjuster' && u.orgId === this.auth.user()?.orgId).map(u => `${u.first} ${u.last}`).concat('Recoveries team'); }
   partiesOf(id?: string) { return (this.store.claim(id || '')?.parties || []).map(p => p.role); }
   openAdd() { this.fe = {}; this.repeat = 'Does not repeat'; this.form.set({ claimId: this.claimId() || '', title: '', due: '', owner: this.auth.name(), party: '—', note: '' }); }
   startEdit(x: Diary) { this.fe = {}; this.reason = ''; this.origDue = x.due; this.form.set({ ...x }); }

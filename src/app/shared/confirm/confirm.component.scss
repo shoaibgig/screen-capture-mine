@@ -1,0 +1,5 @@
+.confirm-overlay { z-index: 1100; align-items: center; padding-top: 16px; }
+.confirm-modal { max-width: 480px; }
+.confirm-title { margin: 0; font-size: 1.05rem; }
+.confirm-msg { margin: 0; white-space: pre-line; }
+.confirm-actions { gap: 8px; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
