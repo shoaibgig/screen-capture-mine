@@ -109,14 +109,20 @@ export class Store {
       .map((b) => b.name);
   }
   /** Why a party link can't open the portal, or '' when it works. Also finds links that were replaced by a newer request. */
-  linkState(token: string): { state: 'ok' | 'replaced' | 'expired' | 'received' | 'inactive' | 'invalid'; ctx: { claim: Claim; party: Party; idx: number } | null } {
+  linkState(token: string): {
+    state: 'ok' | 'replaced' | 'expired' | 'received' | 'inactive' | 'invalid';
+    ctx: { claim: Claim; party: Party; idx: number } | null;
+  } {
     const ctx = this.partyByToken(token);
     if (!ctx) {
       for (const c of this.claims()) {
         const i = c.parties.findIndex((p) => p.oldTokens?.includes(token));
         if (i > -1) {
           const org = this.orgs().find((o) => o.id === c.orgId);
-          return { state: org && !org.on ? 'inactive' : 'replaced', ctx: { claim: c, party: c.parties[i], idx: i } };
+          return {
+            state: org && !org.on ? 'inactive' : 'replaced',
+            ctx: { claim: c, party: c.parties[i], idx: i },
+          };
         }
       }
       return { state: 'invalid', ctx: null };
@@ -125,7 +131,8 @@ export class Store {
     if (org && !org.on) return { state: 'inactive', ctx: null };
     const p = ctx.party;
     if (p.status === 'Received' || p.status === 'Completed') return { state: 'received', ctx };
-    if (p.status === 'Initiated' && p.sentAt && Date.now() - p.sentAt > 24 * 3600e3) return { state: 'expired', ctx };
+    if (p.status === 'Initiated' && p.sentAt && Date.now() - p.sentAt > 24 * 3600e3)
+      return { state: 'expired', ctx };
     return { state: 'ok', ctx };
   }
   /** Records the first time a party opens their link. */

@@ -8,21 +8,24 @@
   <div>
     <h1 class="page-header-title">LOV Setup</h1>
     <p class="page-header-text">
-      Values shown in dropdowns and option chips across claims and the party portal. Inactive values stay on existing records but can’t be chosen for new ones.
+      Values shown in dropdowns and option chips across claims and the party portal. Inactive values
+      stay on existing records but can’t be chosen for new ones.
     </p>
   </div>
 </div>
 
 <div class="layout mt-2">
   <nav class="card side" aria-label="Value lists">
-    <input class="inp" type="search" placeholder="Search lists" [(ngModel)]="q">
+    <input class="inp" type="search" placeholder="Search lists" [(ngModel)]="q" />
     @for (g of ['Claim', 'Party form']; track g) {
       <span class="grp">{{ g }}</span>
       @for (l of lists(g); track l.key) {
         <button class="lst" [class.on]="sel() === l.key" (click)="pick(l.key)">
           <span>
             {{ l.name }}
-            @if (l.locked) { <i class="bi bi-lock-fill xs muted"></i> }
+            @if (l.locked) {
+              <i class="bi bi-lock-fill xs muted"></i>
+            }
           </span>
           <span class="chip s-ni count-chip">{{ active(l) }} active</span>
         </button>
@@ -61,24 +64,61 @@
             </tr>
           </thead>
           <tbody>
-            @for (v of l.values; track $index; let i = $index; let first = $first; let last = $last) {
+            @for (
+              v of l.values;
+              track $index;
+              let i = $index;
+              let first = $first;
+              let last = $last
+            ) {
               <tr>
                 <td>
                   <div class="row order-controls">
-                    <button class="btn sm" (click)="move(i, -1)" [disabled]="first || l.locked" [attr.aria-label]="'Move ' + v.label + ' up'">↑</button>
-                    <button class="btn sm" (click)="move(i, 1)" [disabled]="last || l.locked" [attr.aria-label]="'Move ' + v.label + ' down'">↓</button>
+                    <button
+                      class="btn sm"
+                      (click)="move(i, -1)"
+                      [disabled]="first || l.locked"
+                      [attr.aria-label]="'Move ' + v.label + ' up'"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      class="btn sm"
+                      (click)="move(i, 1)"
+                      [disabled]="last || l.locked"
+                      [attr.aria-label]="'Move ' + v.label + ' down'"
+                    >
+                      ↓
+                    </button>
                   </div>
                 </td>
                 <td>
                   @if (editing() === i) {
-                    <input class="inp" [(ngModel)]="editText" maxlength="40" aria-label="Edit value">
+                    <input
+                      class="inp"
+                      [(ngModel)]="editText"
+                      maxlength="40"
+                      aria-label="Edit value"
+                    />
                   } @else {
-                    <span class="page-heading0" [style.text-decoration]="v.on ? '' : 'line-through'" [class.muted]="!v.on">{{ v.label }}</span>
+                    <span
+                      class="page-heading0"
+                      [style.text-decoration]="v.on ? '' : 'line-through'"
+                      [class.muted]="!v.on"
+                      >{{ v.label }}</span
+                    >
                   }
                 </td>
                 <td>
                   <div class="row page-heading1">
-                    <button class="switch" role="switch" [attr.aria-checked]="v.on" [attr.aria-label]="v.label + ' active'" (click)="toggle(i)" [disabled]="l.locked"></button>
+                    <button
+                      class="switch"
+                      role="switch"
+                      [attr.aria-checked]="v.on"
+                      [attr.aria-label]="v.label + ' active'"
+                      (click)="toggle(i)"
+                      [disabled]="l.locked"
+                    ></button>
                     <span class="small">{{ v.on ? 'Active' : 'Inactive' }}</span>
                   </div>
                 </td>
@@ -86,11 +126,22 @@
                 <td class="page-heading2">
                   <div class="row page-heading3">
                     @if (editing() === i) {
-                      <button class="btn sm pri" (click)="saveEdit(i)"><i class="bi bi-check-lg"></i> Done</button>
+                      <button class="btn sm pri" (click)="saveEdit(i)">
+                        <i class="bi bi-check-lg"></i> Done
+                      </button>
                     } @else {
-                      <button class="btn sm edit" (click)="startEdit(i)" [disabled]="l.locked"><i class="bi bi-pencil-square"></i> Edit</button>
+                      <button class="btn sm edit" (click)="startEdit(i)" [disabled]="l.locked">
+                        <i class="bi bi-pencil-square"></i> Edit
+                      </button>
                     }
-                    <button class="btn sm danger" (click)="del(i)" [disabled]="v.use > 0 || l.locked" [title]="v.use ? 'Values in use can be made inactive but not deleted' : ''">Delete</button>
+                    <button
+                      class="btn sm danger"
+                      (click)="del(i)"
+                      [disabled]="v.use > 0 || l.locked"
+                      [title]="v.use ? 'Values in use can be made inactive but not deleted' : ''"
+                    >
+                      Delete
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -103,8 +154,10 @@
         <div class="row page-heading4">
           <label class="fld page-heading5" [class.invalid]="err">
             New value
-            <input [(ngModel)]="draft" maxlength="40" placeholder="e.g. Railway crossing">
-            @if (err) { <span class="err">{{ err }}</span> }
+            <input [(ngModel)]="draft" maxlength="40" placeholder="e.g. Railway crossing" />
+            @if (err) {
+              <span class="err">{{ err }}</span>
+            }
           </label>
           <button class="btn pri sm pill page-heading6" (click)="add()">
             <i class="bi bi-plus-lg"></i> Add value
@@ -116,7 +169,9 @@
         <strong class="small">Preview</strong>
         <div class="row">
           @for (v of l.values; track $index) {
-            @if (v.on) { <span class="pill">{{ v.label }}</span> }
+            @if (v.on) {
+              <span class="pill">{{ v.label }}</span>
+            }
           }
         </div>
       </div>

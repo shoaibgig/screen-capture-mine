@@ -54,7 +54,9 @@ export class ClaimDetailsComponent {
       set(x, 'policy', f.policy);
       set(x, 'status', f.status);
       if (x.adj !== f.adj)
-        x.log.unshift(`${f.adj ? 'Reassigned to ' + f.adj : 'Unassigned'} by ${this.auth.name()} · ${dmy(todayIso())}`);
+        x.log.unshift(
+          `${f.adj ? 'Reassigned to ' + f.adj : 'Unassigned'} by ${this.auth.name()} · ${dmy(todayIso())}`,
+        );
       set(x, 'adj', f.adj);
       set(x, 'adjEmail', f.adjEmail);
       set(x, 'adjPhone', f.adjPhone);

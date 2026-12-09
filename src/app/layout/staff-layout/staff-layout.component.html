@@ -39,7 +39,12 @@
     <nav class="sidebar-nav" aria-label="Main">
       @if (auth.has('GSA')) {
         <div class="nav-item">
-          <a class="nav-link" routerLink="/organisations" routerLinkActive="active" (click)="navOpen.set(false)">
+          <a
+            class="nav-link"
+            routerLink="/organisations"
+            routerLinkActive="active"
+            (click)="navOpen.set(false)"
+          >
             <i class="bi bi-bank2 nav-icon"></i>
             <span class="nav-link-title">Organisation Dashboard</span>
           </a>
@@ -74,22 +79,41 @@
           >
             <i class="bi bi-gear nav-icon"></i>
             <span class="nav-link-title">Setup</span>
-            <i class="bi chevron-icon" [class.bi-chevron-down]="setupOpen()" [class.bi-chevron-right]="!setupOpen()"></i>
+            <i
+              class="bi chevron-icon"
+              [class.bi-chevron-down]="setupOpen()"
+              [class.bi-chevron-right]="!setupOpen()"
+            ></i>
           </a>
 
           @if (setupOpen()) {
             <div class="nav-collapse">
               @if (auth.has('GSA')) {
-                <a class="nav-link sub-link" routerLink="/setup/lov" routerLinkActive="active" (click)="navOpen.set(false)">
+                <a
+                  class="nav-link sub-link"
+                  routerLink="/setup/lov"
+                  routerLinkActive="active"
+                  (click)="navOpen.set(false)"
+                >
                   <i class="bi bi-list-ul nav-icon"></i>
                   <span class="nav-link-title">LOV Setup</span>
                 </a>
               }
-              <a class="nav-link sub-link" routerLink="/setup/groups" routerLinkActive="active" (click)="navOpen.set(false)">
+              <a
+                class="nav-link sub-link"
+                routerLink="/setup/groups"
+                routerLinkActive="active"
+                (click)="navOpen.set(false)"
+              >
                 <i class="bi bi-building nav-icon"></i>
                 <span class="nav-link-title">Insurer Group Setup</span>
               </a>
-              <a class="nav-link sub-link" routerLink="/setup/scenecapture" routerLinkActive="active" (click)="navOpen.set(false)">
+              <a
+                class="nav-link sub-link"
+                routerLink="/setup/scenecapture"
+                routerLinkActive="active"
+                (click)="navOpen.set(false)"
+              >
                 <i class="bi bi-sliders nav-icon"></i>
                 <span class="nav-link-title">SceneCapture Setup</span>
               </a>
@@ -98,7 +122,12 @@
         </div>
 
         <div class="nav-item">
-          <a class="nav-link" routerLink="/users" routerLinkActive="active" (click)="navOpen.set(false)">
+          <a
+            class="nav-link"
+            routerLink="/users"
+            routerLinkActive="active"
+            (click)="navOpen.set(false)"
+          >
             <i class="bi bi-people nav-icon"></i>
             <span class="nav-link-title">User Management</span>
           </a>
@@ -107,7 +136,12 @@
 
       <div class="dropdown-header">Preferences</div>
       <div class="nav-item">
-        <a class="nav-link" routerLink="/notifications" routerLinkActive="active" (click)="navOpen.set(false)">
+        <a
+          class="nav-link"
+          routerLink="/notifications"
+          routerLinkActive="active"
+          (click)="navOpen.set(false)"
+        >
           <i class="bi bi-bell nav-icon"></i>
           <span class="nav-link-title">Notifications Settings</span>
         </a>
@@ -219,7 +253,12 @@
                   <button type="button" class="btn ghost xs" (click)="markAll()">
                     <i class="bi bi-check2-all"></i> Mark all as read
                   </button>
-                  <button type="button" class="btn icon-btn close-button" (click)="bell.set(false)" aria-label="Close">
+                  <button
+                    type="button"
+                    class="btn icon-btn close-button"
+                    (click)="bell.set(false)"
+                    aria-label="Close"
+                  >
                     <i class="bi bi-x-lg close-icon"></i>
                   </button>
                 </div>
@@ -283,20 +322,36 @@
           @if (accountOpen()) {
             <div class="account-popover" role="menu">
               <div class="account-popover-head">
-                <div class="avatar-circle"><span>{{ initials() }}</span></div>
+                <div class="avatar-circle">
+                  <span>{{ initials() }}</span>
+                </div>
                 <div class="menu-icon1">
                   <div class="account-name">{{ auth.name() }}</div>
                   <div class="xs muted">{{ auth.user()?.role }}</div>
                 </div>
               </div>
               <div class="popover-divider"></div>
-              <a class="cm-dropdown-item" routerLink="/notifications" (click)="accountOpen.set(false)">
+              <a
+                class="cm-dropdown-item"
+                routerLink="/notifications"
+                (click)="accountOpen.set(false)"
+              >
                 <i class="bi bi-bell"></i>
                 <span>Notifications settings</span>
               </a>
-              <button type="button" class="cm-dropdown-item" (click)="themeService.toggleTheme(); accountOpen.set(false)">
-                <i [class]="themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'"></i>
-                <span>Switch to {{ themeService.effective() === 'dark' ? 'Light' : 'Dark' }} Mode</span>
+              <button
+                type="button"
+                class="cm-dropdown-item"
+                (click)="themeService.toggleTheme(); accountOpen.set(false)"
+              >
+                <i
+                  [class]="
+                    themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'
+                  "
+                ></i>
+                <span
+                  >Switch to {{ themeService.effective() === 'dark' ? 'Light' : 'Dark' }} Mode</span
+                >
               </button>
               <div class="popover-divider"></div>
               <button type="button" class="cm-dropdown-item danger-item" (click)="logout()">
@@ -312,7 +367,9 @@
     <!-- Main Content -->
     <main class="cm-main" id="main">
       @if (flash.msg(); as m) {
-        <sc-banner class="page-flash" [kind]="m.kind" [closable]="true" (closed)="flash.close()">{{ m.text }}</sc-banner>
+        <sc-banner class="page-flash" [kind]="m.kind" [closable]="true" (closed)="flash.close()">{{
+          m.text
+        }}</sc-banner>
       }
       <router-outlet />
     </main>
@@ -335,7 +392,9 @@
       <span class="small muted">&copy; Gigaforce. 2026. &middot; SceneCapture</span>
       <div class="row notifications-title-row">
         <button type="button" class="btn xs ghost" (click)="themeService.toggleTheme()">
-          <i [class]="themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'"></i>
+          <i
+            [class]="themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'"
+          ></i>
           {{ themeService.effective() === 'dark' ? 'Light mode' : 'Dark mode' }}
         </button>
       </div>

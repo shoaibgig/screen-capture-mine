@@ -4,7 +4,8 @@ import { Toast } from './core/toast';
 import { ThemeService } from './core/theme';
 
 @Component({
-  selector: 'app-root', imports: [RouterOutlet],
+  selector: 'app-root',
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

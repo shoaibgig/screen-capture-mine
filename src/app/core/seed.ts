@@ -257,7 +257,9 @@ export const SEED_ORGS: Org[] = [
     created: '15/09/2026',
   },
 ];
-const U = (o: Partial<User> & { id: string; first: string; last: string; email: string }): User => ({
+const U = (
+  o: Partial<User> & { id: string; first: string; last: string; email: string },
+): User => ({
   orgId: 'o1',
   phone: '',
   password: 'demo123',

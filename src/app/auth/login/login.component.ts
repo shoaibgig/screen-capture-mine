@@ -47,7 +47,9 @@ export class LoginComponent {
       this.router.navigateByUrl('/set-password', { replaceUrl: true });
       return;
     }
-    this.router.navigateByUrl(takeReturn(this.auth.role()) ?? this.auth.home(), { replaceUrl: true });
+    this.router.navigateByUrl(takeReturn(this.auth.role()) ?? this.auth.home(), {
+      replaceUrl: true,
+    });
   }
 
   quick(e: string) {

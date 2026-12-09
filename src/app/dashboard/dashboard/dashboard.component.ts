@@ -63,7 +63,14 @@ export class DashboardComponent {
     ].map((t) => ({ ...t, n: all.filter((p) => p.status === t.k).length }));
   });
   adjusters() {
-    return [...new Set(this.auth.claims().map((c) => c.adj).filter(Boolean))];
+    return [
+      ...new Set(
+        this.auth
+          .claims()
+          .map((c) => c.adj)
+          .filter(Boolean),
+      ),
+    ];
   }
   active() {
     return [this.q, this.fGroup, this.fPolicy, this.fAdj, this.fStatus, this.fDate].filter(Boolean)

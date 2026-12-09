@@ -32,7 +32,9 @@ export class IdleTimer {
     this.stop();
     this.touch(true);
     this.zone.runOutsideAngular(() => {
-      this.events.forEach((e) => window.addEventListener(e, this.bound, { passive: true, capture: true }));
+      this.events.forEach((e) =>
+        window.addEventListener(e, this.bound, { passive: true, capture: true }),
+      );
       this.timer = setInterval(() => this.tick(), 1000);
     });
   }

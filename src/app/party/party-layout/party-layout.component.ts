@@ -20,7 +20,9 @@ export class PartyLayoutComponent implements OnInit {
   readonly ctx = signal<ReturnType<Store['linkState']>['ctx']>(null);
 
   constructor() {
-    const sub = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.refresh());
+    const sub = this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => this.refresh());
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());
   }
   ngOnInit() {
@@ -31,9 +33,12 @@ export class PartyLayoutComponent implements OnInit {
     const done = this.router.url.split('?')[0].endsWith('/done');
     this.kind.set(s.state === 'received' && done ? 'ok' : s.state);
     this.ctx.set(s.ctx);
-    if (s.state !== 'invalid' && s.state !== 'inactive' && s.state !== 'replaced') this.store.recordOpen(this.token());
+    if (s.state !== 'invalid' && s.state !== 'inactive' && s.state !== 'replaced')
+      this.store.recordOpen(this.token());
   }
-  readonly brand = computed(() => (this.kind() === 'invalid' || this.kind() === 'inactive' ? '' : (this.ctx()?.claim.brand ?? '')));
+  readonly brand = computed(() =>
+    this.kind() === 'invalid' || this.kind() === 'inactive' ? '' : (this.ctx()?.claim.brand ?? ''),
+  );
   /** DD/MM/YYYY the statement was submitted. */
   readonly submitted = computed(() => {
     const p = this.ctx()?.party;

@@ -394,7 +394,9 @@ export class CreateClaimComponent implements OnInit {
             elig = f.group && f.brand ? this.auth.eligibleAdjusters(f.group, f.brand) : [],
             pick = f.adjEmail
               ? elig.find((x) => x.email.toLowerCase() === f.adjEmail.toLowerCase())
-              : me.role === 'Adjuster' ? elig.find((x) => x.id === me.id) : undefined;
+              : me.role === 'Adjuster'
+                ? elig.find((x) => x.id === me.id)
+                : undefined;
           if (f.adjEmail && !pick && f.group && f.brand)
             E['adjEmail'] = 'not an active Adjuster with this group and brand';
           f.adj = pick ? `${pick.first} ${pick.last}`.trim() : '';

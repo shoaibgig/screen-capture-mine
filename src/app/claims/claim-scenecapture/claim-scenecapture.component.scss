@@ -233,7 +233,12 @@ em {
   justify-content: center;
   max-height: 60vh;
   overflow: auto;
-  img, video { max-width: 100%; max-height: 60vh; border-radius: 6px; }
+  img,
+  video {
+    max-width: 100%;
+    max-height: 60vh;
+    border-radius: 6px;
+  }
 }
 .ev-ph {
   display: flex;
@@ -242,5 +247,7 @@ em {
   gap: 8px;
   padding: 48px 24px;
   color: #6b7280;
-  i { font-size: 48px; }
+  i {
+    font-size: 48px;
+  }
 }

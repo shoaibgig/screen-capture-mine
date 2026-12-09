@@ -70,7 +70,12 @@ export class GroupSetupComponent {
         keys = g.brands.filter((b) => b.on).map((b) => g.name + '|' + b.name);
       this.store.mut((s) =>
         s.users.forEach((u) => {
-          if (u.role === 'Adjuster' && !u.allGroups && keys.length && keys.every((k) => u.access.includes(k)))
+          if (
+            u.role === 'Adjuster' &&
+            !u.allGroups &&
+            keys.length &&
+            keys.every((k) => u.access.includes(k))
+          )
             u.access.push(g.name + '|' + name);
         }),
       );

@@ -30,20 +30,32 @@
 
   @if (form(); as f) {
     <div class="card form-card">
-      <h3>{{ f.g > -1 ? 'Add brand to ' + list()[f.g].name : f.edit ? 'Edit' : 'Add ' + (t() === 'ins' ? 'group' : 'insurer') }}</h3>
+      <h3>
+        {{
+          f.g > -1
+            ? 'Add brand to ' + list()[f.g].name
+            : f.edit
+              ? 'Edit'
+              : 'Add ' + (t() === 'ins' ? 'group' : 'insurer')
+        }}
+      </h3>
       <div class="row form-row">
         <label class="fld group-name-field" [class.invalid]="err">
           <span class="req">Name</span>
-          <input [(ngModel)]="f.name" maxlength="60">
-          @if (err) { <span class="err">{{ err }}</span> }
+          <input [(ngModel)]="f.name" maxlength="60" />
+          @if (err) {
+            <span class="err">{{ err }}</span>
+          }
         </label>
         <label class="fld group-code-field">
           Code
-          <input class="code-input" [(ngModel)]="f.code" maxlength="10">
+          <input class="code-input" [(ngModel)]="f.code" maxlength="10" />
         </label>
         <div class="row form-actions">
           <button class="btn sm" (click)="form.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
-          <button class="btn pri sm" (click)="save()"><i class="bi bi-check2-circle"></i> {{ f.edit ? 'Save' : 'Add' }}</button>
+          <button class="btn pri sm" (click)="save()">
+            <i class="bi bi-check2-circle"></i> {{ f.edit ? 'Save' : 'Add' }}
+          </button>
         </div>
       </div>
     </div>
@@ -54,7 +66,9 @@
       <thead>
         <tr>
           <th>Group / Brand</th>
-          @if (t() === 'ins') { <th>Logo</th> }
+          @if (t() === 'ins') {
+            <th>Logo</th>
+          }
           <th>Code</th>
           <th>Status</th>
           <th class="col-actions">Actions</th>
@@ -67,22 +81,37 @@
               <span class="row page-heading0">
                 <i class="bi bi-folder-fill page-heading1"></i>
                 <strong>{{ g.name }}</strong>
-                <span class="chip s-ni page-heading2">{{ g.system ? 'system' : g.brands.length + ' brands' }}</span>
+                <span class="chip s-ni page-heading2">{{
+                  g.system ? 'system' : g.brands.length + ' brands'
+                }}</span>
               </span>
             </td>
-            @if (t() === 'ins') { <td></td> }
+            @if (t() === 'ins') {
+              <td></td>
+            }
             <td class="mono page-heading3">{{ g.code }}</td>
             <td>
               <div class="row page-heading0">
-                <button class="switch" role="switch" [attr.aria-checked]="g.on" [attr.aria-label]="g.name + ' active'" [disabled]="g.system" (click)="toggle(gi)"></button>
+                <button
+                  class="switch"
+                  role="switch"
+                  [attr.aria-checked]="g.on"
+                  [attr.aria-label]="g.name + ' active'"
+                  [disabled]="g.system"
+                  (click)="toggle(gi)"
+                ></button>
                 <span class="small">{{ g.on ? 'Active' : 'Inactive' }}</span>
               </div>
             </td>
             <td class="col-actions">
               <div class="row page-heading4">
                 @if (!g.system) {
-                  <button class="btn sm" (click)="open(gi)"><i class="bi bi-plus-lg"></i> Add brand</button>
-                  <button class="btn sm edit" (click)="edit(gi)"><i class="bi bi-pencil"></i> Edit</button>
+                  <button class="btn sm" (click)="open(gi)">
+                    <i class="bi bi-plus-lg"></i> Add brand
+                  </button>
+                  <button class="btn sm edit" (click)="edit(gi)">
+                    <i class="bi bi-pencil"></i> Edit
+                  </button>
                 }
               </div>
             </td>
@@ -92,19 +121,35 @@
               <td class="page-heading5" [style.text-decoration]="b.on ? '' : 'line-through'">
                 <i class="bi bi-arrow-return-right xs muted"></i> {{ b.name }}
               </td>
-              @if (t() === 'ins') { <td class="small muted">{{ b.logo || 'No logo' }}</td> }
+              @if (t() === 'ins') {
+                <td class="small muted">{{ b.logo || 'No logo' }}</td>
+              }
               <td class="mono">{{ b.code }}</td>
               <td>
                 <div class="row page-heading0">
-                  <button class="switch" role="switch" [attr.aria-checked]="b.on" [attr.aria-label]="b.name + ' active'" (click)="toggle(gi, bi)"></button>
+                  <button
+                    class="switch"
+                    role="switch"
+                    [attr.aria-checked]="b.on"
+                    [attr.aria-label]="b.name + ' active'"
+                    (click)="toggle(gi, bi)"
+                  ></button>
                   <span class="small">{{ b.on ? 'Active' : 'Inactive' }}</span>
                 </div>
               </td>
               <td class="col-actions">
                 <div class="row page-heading4">
-                  <button class="btn sm edit" (click)="edit(gi, bi)"><i class="bi bi-pencil-square"></i> Edit</button>
+                  <button class="btn sm edit" (click)="edit(gi, bi)">
+                    <i class="bi bi-pencil-square"></i> Edit
+                  </button>
                   @if (t() === 'ins') {
-                    <label class="btn sm"><i class="bi bi-upload"></i> Upload logo<input type="file" hidden accept=".png,.jpg,.jpeg,.svg" (change)="logo($event, gi, bi)"></label>
+                    <label class="btn sm"
+                      ><i class="bi bi-upload"></i> Upload logo<input
+                        type="file"
+                        hidden
+                        accept=".png,.jpg,.jpeg,.svg"
+                        (change)="logo($event, gi, bi)"
+                    /></label>
                   }
                 </div>
               </td>

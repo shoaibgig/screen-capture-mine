@@ -1,7 +1,7 @@
 <header class="ph">
   <span class="logo" aria-hidden="true">{{ (brand() || 'SC').slice(0, 2) }}</span>
   <div>
-    <strong class="brand-name">{{ brand() || 'SceneCapture' }}</strong><br>
+    <strong class="brand-name">{{ brand() || 'SceneCapture' }}</strong><br />
     <span class="xs muted">Accident statement portal</span>
   </div>
 </header>
@@ -15,7 +15,9 @@
       <div class="card empty">
         <i class="bi bi-arrow-repeat muted placeholder-icon"></i>
         <h1>This link has been replaced</h1>
-        <p class="small muted">This link has been replaced. Please use the latest message we sent you.</p>
+        <p class="small muted">
+          This link has been replaced. Please use the latest message we sent you.
+        </p>
       </div>
     }
     @case ('expired') {
@@ -29,7 +31,9 @@
       <div class="card empty">
         <i class="bi bi-check-circle muted placeholder-icon"></i>
         <h1>Statement received</h1>
-        <p class="small muted">Thanks, we already have your statement. Submitted {{ submitted() }}.</p>
+        <p class="small muted">
+          Thanks, we already have your statement. Submitted {{ submitted() }}.
+        </p>
       </div>
     }
     @case ('inactive') {
@@ -43,13 +47,18 @@
       <div class="card empty">
         <i class="bi bi-link-45deg muted placeholder-icon"></i>
         <h1>This link isn’t valid</h1>
-        <p class="small muted">This link isn’t valid. Check the link in your message or contact your adjuster.</p>
-        <a class="btn pri sm pill" routerLink="/party-access"><i class="bi bi-key"></i> Enter an access code</a>
+        <p class="small muted">
+          This link isn’t valid. Check the link in your message or contact your adjuster.
+        </p>
+        <a class="btn pri sm pill" routerLink="/party-access"
+          ><i class="bi bi-key"></i> Enter an access code</a
+        >
       </div>
     }
   }
 </main>
 
 <footer class="pf small">
-  Need help? Call {{ ctx()?.claim?.adj || 'your adjuster' }} on {{ ctx()?.claim?.adjPhone || '1300 000 000' }}. Need an interpreter? Call TIS National on 131 450.
+  Need help? Call {{ ctx()?.claim?.adj || 'your adjuster' }} on
+  {{ ctx()?.claim?.adjPhone || '1300 000 000' }}. Need an interpreter? Call TIS National on 131 450.
 </footer>

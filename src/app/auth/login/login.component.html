@@ -7,7 +7,11 @@
 
     <div class="login-brand-content">
       <div class="brand-logo-wrap">
-        <img src="assets/svg/logos/gigaforce-Logo-new.webp" alt="Gigaforce" class="gigaforce-logo" />
+        <img
+          src="assets/svg/logos/gigaforce-Logo-new.webp"
+          alt="Gigaforce"
+          class="gigaforce-logo"
+        />
       </div>
 
       <h2 class="login-brand-header">
@@ -47,13 +51,23 @@
             </div>
             <div class="powered-by-badge">
               <span class="powered-by-text">Powered by</span>
-              <img src="assets/svg/logos/gigaforce-brand-logo-cropped.png" alt="Gigaforce" class="powered-by-logo" />
+              <img
+                src="assets/svg/logos/gigaforce-brand-logo-cropped.png"
+                alt="Gigaforce"
+                class="powered-by-logo"
+              />
             </div>
             <p class="muted subtitle">Sign in to continue to your account</p>
           </div>
 
           @if (flash.msg(); as m) {
-            <sc-banner [kind]="m.kind" [closable]="true" (closed)="flash.close()" class="login-flash">{{ m.text }}</sc-banner>
+            <sc-banner
+              [kind]="m.kind"
+              [closable]="true"
+              (closed)="flash.close()"
+              class="login-flash"
+              >{{ m.text }}</sc-banner
+            >
           }
 
           @if (err) {
@@ -117,11 +131,19 @@
           </form>
 
           <div class="demo">
-            <strong class="small">Demo accounts <span class="muted demo-hint">(password demo123)</span></strong>
+            <strong class="small"
+              >Demo accounts <span class="muted demo-hint">(password demo123)</span></strong
+            >
             <div class="row demo-account-row">
-              <button type="button" class="btn sm pill" (click)="quick('gsa@demo.com.au')">GSA</button>
-              <button type="button" class="btn sm pill" (click)="quick('admin@demo.com.au')">Party Admin</button>
-              <button type="button" class="btn sm pill" (click)="quick('adjuster@demo.com.au')">Adjuster</button>
+              <button type="button" class="btn sm pill" (click)="quick('gsa@demo.com.au')">
+                GSA
+              </button>
+              <button type="button" class="btn sm pill" (click)="quick('admin@demo.com.au')">
+                Party Admin
+              </button>
+              <button type="button" class="btn sm pill" (click)="quick('adjuster@demo.com.au')">
+                Adjuster
+              </button>
             </div>
             <p class="xs muted demo-mail">
               Emails the app sends (welcome, reset link) appear in the

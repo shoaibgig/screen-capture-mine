@@ -69,20 +69,18 @@ export function formFromClaim(c: Claim): ClaimForm {
     state: c.state,
     suburb: c.suburb,
     postcode: c.postcode,
-    tps: c.parties
-      .slice(1)
-      .map((p) => ({
-        group: p.group,
-        brand: p.brand,
-        rego: p.rego,
-        name: p.name,
-        email: p.email,
-        mobile: p.mobile,
-        adjName: p.adjName,
-        adjEmail: p.adjEmail,
-        adjPhone: p.adjPhone,
-        locked: p.status !== 'Not initiated',
-      })),
+    tps: c.parties.slice(1).map((p) => ({
+      group: p.group,
+      brand: p.brand,
+      rego: p.rego,
+      name: p.name,
+      email: p.email,
+      mobile: p.mobile,
+      adjName: p.adjName,
+      adjEmail: p.adjEmail,
+      adjPhone: p.adjPhone,
+      locked: p.status !== 'Not initiated',
+    })),
   };
 }
 export function validateClaim(
@@ -172,7 +170,9 @@ export class ClaimFormComponent {
       opts = this.adjOptions();
     if (f.adjEmail && opts.some((x) => x.email === f.adjEmail)) return;
     const me = this.auth.user();
-    this.pickAdj(this.auth.has('Adjuster') && me && opts.some((x) => x.id === me.id) ? me.email : '');
+    this.pickAdj(
+      this.auth.has('Adjuster') && me && opts.some((x) => x.id === me.id) ? me.email : '',
+    );
   }
   readonly states = STATES;
   readonly today = todayIso();

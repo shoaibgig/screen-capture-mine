@@ -1,4 +1,8 @@
-<div class="banner" [class]="'banner ' + kind()" [attr.role]="kind() === 'err' ? 'alert' : 'status'">
+<div
+  class="banner"
+  [class]="'banner ' + kind()"
+  [attr.role]="kind() === 'err' ? 'alert' : 'status'"
+>
   <i
     class="bi"
     [class.bi-exclamation-triangle-fill]="kind() === 'err'"

@@ -1,18 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  Router,
+  RouterStateSnapshot,
+} from '@angular/router';
 import { Claim, Role, User } from './models';
 import { Flash } from './flash';
 import { Store } from './store';
 import { RE, dmy, nowStamp, todayIso } from './util';
-import {
-  LOCK_MS,
-  MAX_FAILS,
-  effStatus,
-  fullName,
-  homeFor,
-  pwErrors,
-  rolesForUrl,
-} from './users';
+import { LOCK_MS, MAX_FAILS, effStatus, fullName, homeFor, pwErrors, rolesForUrl } from './users';
 
 export const MSG = {
   wrong: 'Email or password is incorrect.',
@@ -139,7 +136,8 @@ export class Auth {
     if (status === 'Deactivated') return { err: MSG.deactivated };
     const org = this.store.orgs().find((o) => o.id === st0.orgId);
     if (st0.role !== 'GSA' && org && !org.on) return { err: MSG.orgOff };
-    if (status === 'Invite expired' || status === 'Invitation cancelled') return { err: MSG.tempGone };
+    if (status === 'Invite expired' || status === 'Invitation cancelled')
+      return { err: MSG.tempGone };
     this.store.mut((s) => {
       const u = s.users.find((x) => x.id === st0.id)!;
       u.fails = 0;
@@ -271,7 +269,10 @@ export function takeReturn(role: Role | undefined): string | null {
   return url && role && rolesForUrl(url).includes(role) ? url : null;
 }
 
-export const staffGuard: CanActivateFn = (_r: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
+export const staffGuard: CanActivateFn = (
+  _r: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+) => {
   const a = inject(Auth);
   const router = inject(Router);
   if (!a.user()) {

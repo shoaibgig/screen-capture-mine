@@ -23,8 +23,23 @@ interface UserForm {
   allGroups: boolean;
   access: string[];
 }
-const blank = (): UserForm => ({ first: '', last: '', email: '', phone: '', role: '', allGroups: true, access: [] });
-const TEMPLATE_COLS = ['First name', 'Last name', 'Email', 'Phone', 'Role', 'Insurer groups and brands'];
+const blank = (): UserForm => ({
+  first: '',
+  last: '',
+  email: '',
+  phone: '',
+  role: '',
+  allGroups: true,
+  access: [],
+});
+const TEMPLATE_COLS = [
+  'First name',
+  'Last name',
+  'Email',
+  'Phone',
+  'Role',
+  'Insurer groups and brands',
+];
 interface BulkRow {
   n: number;
   raw: Record<string, string>;
@@ -32,12 +47,24 @@ interface BulkRow {
   user: NewUser | null;
 }
 const statusChip = (s: UserStatus) =>
-  ({ Active: 's-co', Invited: 's-rc', 'Invite expired': 's-err', 'Invitation cancelled': 's-off', Deactivated: 's-off' })[s];
+  ({
+    Active: 's-co',
+    Invited: 's-rc',
+    'Invite expired': 's-err',
+    'Invitation cancelled': 's-off',
+    Deactivated: 's-off',
+  })[s];
 
 /** User management: list, filters, side panel (add, view, edit and the actions), Default Party Admin, bulk add and export. */
 @Component({
   selector: 'sc-users',
-  imports: [FormsModule, BannerComponent, ConfirmComponent, DateRangeComponent, MultiSelectComponent],
+  imports: [
+    FormsModule,
+    BannerComponent,
+    ConfirmComponent,
+    DateRangeComponent,
+    MultiSelectComponent,
+  ],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })
@@ -57,12 +84,18 @@ export class UsersComponent {
   // ---------- which organisation ----------
   readonly isGsa = computed(() => this.auth.has('GSA'));
   readonly pickedOrg = signal('');
-  readonly orgId = computed(() => (this.isGsa() ? this.pickedOrg() : (this.auth.user()?.orgId ?? '')));
+  readonly orgId = computed(() =>
+    this.isGsa() ? this.pickedOrg() : (this.auth.user()?.orgId ?? ''),
+  );
   readonly org = computed(() => this.store.orgs().find((o) => o.id === this.orgId()));
   readonly ready = computed(() => !!this.org());
   readonly activeCount = computed(() => this.all().filter((u) => effStatus(u) === 'Active').length);
-  readonly invitedCount = computed(() => this.all().filter((u) => effStatus(u) === 'Invited').length);
-  readonly defaultAdmin = computed(() => this.store.users().find((u) => u.orgId === this.orgId() && u.isDefault));
+  readonly invitedCount = computed(
+    () => this.all().filter((u) => effStatus(u) === 'Invited').length,
+  );
+  readonly defaultAdmin = computed(() =>
+    this.store.users().find((u) => u.orgId === this.orgId() && u.isDefault),
+  );
 
   // ---------- list and filters ----------
   q = signal('');
@@ -74,7 +107,12 @@ export class UsersComponent {
   to = signal('');
   readonly page = signal(1);
   readonly size = 25;
-  readonly groupOptions = computed(() => this.store.groups().ins.filter((g) => g.on).map((g) => g.name));
+  readonly groupOptions = computed(() =>
+    this.store
+      .groups()
+      .ins.filter((g) => g.on)
+      .map((g) => g.name),
+  );
   readonly brandOptions = computed(() =>
     this.store
       .groups()
@@ -87,7 +125,9 @@ export class UsersComponent {
     this.fBrand.set(this.fBrand().filter((b) => ok.includes(b)));
     this.page.set(1);
   }
-  readonly all = computed(() => this.store.users().filter((u) => u.orgId === this.orgId() && u.role !== 'GSA'));
+  readonly all = computed(() =>
+    this.store.users().filter((u) => u.orgId === this.orgId() && u.role !== 'GSA'),
+  );
   readonly filtered = computed(() => {
     const q = this.q().trim().toLowerCase(),
       roles = this.fRole(),
@@ -106,11 +146,18 @@ export class UsersComponent {
         if (f && d < f) return false;
         if (t && d > t) return false;
         const everything = u.role === 'Party Admin' || u.allGroups;
-        if (gs.length && !everything && !gs.some((g) => u.access.some((k) => k.startsWith(g + '|')))) return false;
+        if (
+          gs.length &&
+          !everything &&
+          !gs.some((g) => u.access.some((k) => k.startsWith(g + '|')))
+        )
+          return false;
         if (bs.length && !everything) {
           const keys = groups
             .filter((g) => !gs.length || gs.includes(g.name))
-            .flatMap((g) => bs.filter((b) => g.brands.some((x) => x.name === b)).map((b) => g.name + '|' + b));
+            .flatMap((g) =>
+              bs.filter((b) => g.brands.some((x) => x.name === b)).map((b) => g.name + '|' + b),
+            );
           if (!keys.some((k) => u.access.includes(k))) return false;
         }
         return true;
@@ -126,7 +173,16 @@ export class UsersComponent {
     return this.filtered().slice((p - 1) * this.size, p * this.size);
   });
   readonly filtering = computed(
-    () => !!(this.q() || this.fRole().length || this.fStatus().length || this.fGroup().length || this.fBrand().length || this.from() || this.to()),
+    () =>
+      !!(
+        this.q() ||
+        this.fRole().length ||
+        this.fStatus().length ||
+        this.fGroup().length ||
+        this.fBrand().length ||
+        this.from() ||
+        this.to()
+      ),
   );
   clear() {
     this.q.set('');
@@ -145,7 +201,8 @@ export class UsersComponent {
     this.cancelChange();
   }
   initials(u: User) {
-    const s = ((u.first || '').charAt(0) + (u.last || '').charAt(0)).trim() || (u.email || '?').charAt(0);
+    const s =
+      ((u.first || '').charAt(0) + (u.last || '').charAt(0)).trim() || (u.email || '?').charAt(0);
     return s.toUpperCase();
   }
   accessText(u: User) {
@@ -154,8 +211,14 @@ export class UsersComponent {
       this.store
         .groups()
         .ins.map((g) => {
-          const b = g.brands.filter((x) => u.access.includes(g.name + '|' + x.name)).map((x) => x.name);
-          return b.length === g.brands.length && b.length ? g.name + ' (all brands)' : b.length ? g.name + ' · ' + b.join(', ') : '';
+          const b = g.brands
+            .filter((x) => u.access.includes(g.name + '|' + x.name))
+            .map((x) => x.name);
+          return b.length === g.brands.length && b.length
+            ? g.name + ' (all brands)'
+            : b.length
+              ? g.name + ' · ' + b.join(', ')
+              : '';
         })
         .filter(Boolean)
         .join('; ') || 'None'
@@ -196,7 +259,10 @@ export class UsersComponent {
     return effStatus(u) === 'Deactivated' && !!this.org()?.on;
   }
   canDelete(u: User) {
-    return !u.isDefault && ['Invite expired', 'Invitation cancelled', 'Deactivated'].includes(effStatus(u));
+    return (
+      !u.isDefault &&
+      ['Invite expired', 'Invitation cancelled', 'Deactivated'].includes(effStatus(u))
+    );
   }
 
   // ---------- side panel ----------
@@ -209,7 +275,9 @@ export class UsersComponent {
   hint = '';
   readonly panelMsg = signal<{ kind: 'ok' | 'err'; text: string } | null>(null);
   readonly discard = signal<'cancel' | 'close' | null>(null);
-  readonly confirm = signal<'resend' | 'cancelInvite' | 'deactivate' | 'reactivate' | 'delete' | 'defaultEmail' | null>(null);
+  readonly confirm = signal<
+    'resend' | 'cancelInvite' | 'deactivate' | 'reactivate' | 'delete' | 'defaultEmail' | null
+  >(null);
   private panelTimer: ReturnType<typeof setTimeout> | undefined;
 
   dirty() {
@@ -241,7 +309,15 @@ export class UsersComponent {
     this.mode.set('view');
   }
   private fill(u: User) {
-    this.f = { first: u.first, last: u.last, email: u.email, phone: u.phone, role: u.role, allGroups: u.role === 'Party Admin' ? true : u.allGroups, access: [...u.access] };
+    this.f = {
+      first: u.first,
+      last: u.last,
+      email: u.email,
+      phone: u.phone,
+      role: u.role,
+      allGroups: u.role === 'Party Admin' ? true : u.allGroups,
+      access: [...u.access],
+    };
     this.snap();
   }
   startEdit() {
@@ -305,7 +381,9 @@ export class UsersComponent {
   );
   allOf(g: string) {
     const gr = this.tree().find((x) => x.name === g);
-    return !!gr && gr.brands.length > 0 && gr.brands.every((b) => this.f.access.includes(g + '|' + b));
+    return (
+      !!gr && gr.brands.length > 0 && gr.brands.every((b) => this.f.access.includes(g + '|' + b))
+    );
   }
   grp(g: string) {
     const gr = this.tree().find((x) => x.name === g)!,
@@ -314,7 +392,9 @@ export class UsersComponent {
     if (on) gr.brands.forEach((b) => this.f.access.push(g + '|' + b));
   }
   brand(k: string) {
-    this.f.access = this.f.access.includes(k) ? this.f.access.filter((x) => x !== k) : [...this.f.access, k];
+    this.f.access = this.f.access.includes(k)
+      ? this.f.access.filter((x) => x !== k)
+      : [...this.f.access, k];
   }
 
   // ---------- validation and save ----------
@@ -325,16 +405,24 @@ export class UsersComponent {
     if (!f.last.trim()) E['last'] = 'Enter the user’s last name.';
     if (!validPhone(f.phone.trim())) E['phone'] = 'Enter a valid phone number.';
     if (!u || this.canEditEmail(u)) {
-      if (!RE.email.test(f.email.trim()) || f.email.trim().length > 254) E['email'] = 'Enter a valid email address.';
+      if (!RE.email.test(f.email.trim()) || f.email.trim().length > 254)
+        E['email'] = 'Enter a valid email address.';
       else if (this.admin.emailTaken(f.email, u?.id)) {
         E['email'] = 'A user with this email already exists.';
-        const x = this.store.users().find((q) => q.email.toLowerCase() === f.email.trim().toLowerCase());
-        this.hint = x && effStatus(x) === 'Invitation cancelled' && x.orgId === this.orgId() ? 'Their invitation was cancelled. Find them in the list and resend it instead.' : '';
+        const x = this.store
+          .users()
+          .find((q) => q.email.toLowerCase() === f.email.trim().toLowerCase());
+        this.hint =
+          x && effStatus(x) === 'Invitation cancelled' && x.orgId === this.orgId()
+            ? 'Their invitation was cancelled. Find them in the list and resend it instead.'
+            : '';
       }
     }
     if (!f.role) E['role'] = 'Choose a role.';
-    if (f.role === 'Adjuster' && !f.allGroups && !f.access.length) E['acc'] = 'Choose at least one insurer group or brand.';
-    if (u && !E['acc'] && f.role === 'Adjuster' && u.role === 'Adjuster') E['acc'] = this.removedWithClaims(u);
+    if (f.role === 'Adjuster' && !f.allGroups && !f.access.length)
+      E['acc'] = 'Choose at least one insurer group or brand.';
+    if (u && !E['acc'] && f.role === 'Adjuster' && u.role === 'Adjuster')
+      E['acc'] = this.removedWithClaims(u);
     if (!E['acc']) delete E['acc'];
     return E;
   }
@@ -346,8 +434,11 @@ export class UsersComponent {
     for (const g of groups)
       for (const b of g.brands) {
         if (!had(g.name, b.name) || has(g.name, b.name)) continue;
-        const n = this.admin.openClaims(u).filter((c) => c.group === g.name && c.brand === b.name).length;
-        if (n) return `${fullName(u)} has ${n} open claim${n === 1 ? '' : 's'} in ${g.name} · ${b.name}. Reassign them before removing access.`;
+        const n = this.admin
+          .openClaims(u)
+          .filter((c) => c.group === g.name && c.brand === b.name).length;
+        if (n)
+          return `${fullName(u)} has ${n} open claim${n === 1 ? '' : 's'} in ${g.name} · ${b.name}. Reassign them before removing access.`;
       }
     return '';
   }
@@ -355,7 +446,12 @@ export class UsersComponent {
     this.E = this.validate();
     if (Object.keys(this.E).length) return;
     const u = this.sel();
-    if (this.mode() === 'edit' && u && this.canEditEmail(u) && this.f.email.trim().toLowerCase() !== u.email.toLowerCase()) {
+    if (
+      this.mode() === 'edit' &&
+      u &&
+      this.canEditEmail(u) &&
+      this.f.email.trim().toLowerCase() !== u.email.toLowerCase()
+    ) {
       this.confirm.set('defaultEmail');
       return;
     }
@@ -366,21 +462,46 @@ export class UsersComponent {
       f = this.f;
     this.confirm.set(null);
     if (this.mode() === 'add') {
-      this.admin.addUser(this.orgId(), { first: f.first, last: f.last, email: f.email, phone: f.phone, role: f.role as Role, allGroups: f.allGroups, access: f.access }, by);
+      this.admin.addUser(
+        this.orgId(),
+        {
+          first: f.first,
+          last: f.last,
+          email: f.email,
+          phone: f.phone,
+          role: f.role as Role,
+          allGroups: f.allGroups,
+          access: f.access,
+        },
+        by,
+      );
       this.closePanel();
       this.flash.show('User added. A welcome email has been sent.');
       return;
     }
     const u = this.sel()!;
     const self = this.isSelf(u);
-    const patch: Partial<NewUser> = self || u.isDefault
-      ? { first: f.first, last: f.last, phone: f.phone }
-      : { first: f.first, last: f.last, phone: f.phone, role: f.role as Role, allGroups: f.allGroups, access: f.access };
+    const patch: Partial<NewUser> =
+      self || u.isDefault
+        ? { first: f.first, last: f.last, phone: f.phone }
+        : {
+            first: f.first,
+            last: f.last,
+            phone: f.phone,
+            role: f.role as Role,
+            allGroups: f.allGroups,
+            access: f.access,
+          };
     if (emailChanged) patch.email = f.email;
     this.admin.updateUser(u.id, patch, by, emailChanged);
     this.fill(this.sel()!);
     this.mode.set('view');
-    this.say('ok', emailChanged ? `User updated. A welcome email has been sent to ${f.email.trim()}.` : 'User updated.');
+    this.say(
+      'ok',
+      emailChanged
+        ? `User updated. A welcome email has been sent to ${f.email.trim()}.`
+        : 'User updated.',
+    );
   }
 
   // ---------- actions in the side panel ----------
@@ -388,7 +509,11 @@ export class UsersComponent {
     const u = this.sel()!,
       n = this.admin.openClaims(u).length;
     if (n) {
-      this.say('err', `${fullName(u)} has ${n} open claim${n === 1 ? '' : 's'}. Reassign them before deactivating.`, false);
+      this.say(
+        'err',
+        `${fullName(u)} has ${n} open claim${n === 1 ? '' : 's'}. Reassign them before deactivating.`,
+        false,
+      );
       return;
     }
     this.panelMsg.set(null);
@@ -471,7 +596,9 @@ export class UsersComponent {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Users');
       const d = dmy(todayIso()).replace(/\//g, '-');
       XLSX.writeFile(wb, `SceneCapture users – ${this.org()!.name} – ${d}.xlsx`);
-      this.store.mut((s) => this.admin.log(s, fullName(this.me), `User list exported (${rows.length} users)`));
+      this.store.mut((s) =>
+        this.admin.log(s, fullName(this.me), `User list exported (${rows.length} users)`),
+      );
       this.pageErr.set('');
     } catch {
       this.pageErr.set('The export couldn’t be created. Try again.');
@@ -504,7 +631,17 @@ export class UsersComponent {
   readonly bulkOk = computed(() => (this.bulkRows() ?? []).filter((r) => !r.errs.length));
   readonly bulkBad = computed(() => (this.bulkRows() ?? []).filter((r) => r.errs.length));
   template(kind: 'csv' | 'xlsx') {
-    const ws = XLSX.utils.aoa_to_sheet([TEMPLATE_COLS, ['Jane', 'Citizen', 'jane@example.com', '0400 000 000', 'Adjuster', 'Group A; Group B – Brand 3']]);
+    const ws = XLSX.utils.aoa_to_sheet([
+      TEMPLATE_COLS,
+      [
+        'Jane',
+        'Citizen',
+        'jane@example.com',
+        '0400 000 000',
+        'Adjuster',
+        'Group A; Group B – Brand 3',
+      ],
+    ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Users');
     XLSX.writeFile(wb, `SceneCapture users template.${kind}`, { bookType: kind });
@@ -514,7 +651,8 @@ export class UsersComponent {
       file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    const msg = 'Upload a CSV or Excel file using the template, with up to 500 users and no larger than 5 MB.';
+    const msg =
+      'Upload a CSV or Excel file using the template, with up to 500 users and no larger than 5 MB.';
     this.bulkRows.set(null);
     if (!/\.(csv|xlsx|xls)$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
       this.bulkErr.set(msg);
@@ -522,9 +660,16 @@ export class UsersComponent {
     }
     try {
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      const data = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
-      const cols = data.length ? Object.keys(data[0]) : (XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 })[0] ?? []);
-      const same = TEMPLATE_COLS.every((c) => cols.map((x) => String(x).trim().toLowerCase()).includes(c.toLowerCase()));
+      const data = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], {
+        defval: '',
+        raw: false,
+      });
+      const cols = data.length
+        ? Object.keys(data[0])
+        : (XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 })[0] ?? []);
+      const same = TEMPLATE_COLS.every((c) =>
+        cols.map((x) => String(x).trim().toLowerCase()).includes(c.toLowerCase()),
+      );
       if (!same || data.length > 500 || !data.length) {
         this.bulkErr.set(msg);
         return;
@@ -560,24 +705,46 @@ export class UsersComponent {
       else if (!RE.email.test(email) || email.length > 254) errs.push('Email isn’t valid.');
       else {
         const ex = this.store.users().find((u) => u.email.toLowerCase() === email.toLowerCase());
-        if (ex) errs.push(`Email belongs to an existing user (${effStatus(ex)}). Resend their invitation instead, if needed.`);
-        else if (seen.has(email.toLowerCase())) errs.push('Email appears more than once in this file.');
+        if (ex)
+          errs.push(
+            `Email belongs to an existing user (${effStatus(ex)}). Resend their invitation instead, if needed.`,
+          );
+        else if (seen.has(email.toLowerCase()))
+          errs.push('Email appears more than once in this file.');
         seen.add(email.toLowerCase());
       }
       if (!validPhone(phone)) errs.push('Phone number isn’t valid.');
-      const role: Role | '' = roleIn === 'party admin' ? 'Party Admin' : roleIn === 'adjuster' ? 'Adjuster' : '';
+      const role: Role | '' =
+        roleIn === 'party admin' ? 'Party Admin' : roleIn === 'adjuster' ? 'Adjuster' : '';
       if (!role) errs.push('Role must be Party Admin or Adjuster.');
       const access: string[] = [];
       if (role === 'Adjuster' && grp) {
-        for (const part of grp.split(';').map((s) => s.trim()).filter(Boolean)) {
+        for (const part of grp
+          .split(';')
+          .map((s) => s.trim())
+          .filter(Boolean)) {
           const [gName, bName] = part.split(/\s+[–-]\s+/).map((s) => s.trim());
           const g = groups.find((x) => x.name.toLowerCase() === (gName || '').toLowerCase());
-          const bs = g ? g.brands.filter((b) => b.on && (!bName || b.name.toLowerCase() === bName.toLowerCase())) : [];
+          const bs = g
+            ? g.brands.filter(
+                (b) => b.on && (!bName || b.name.toLowerCase() === bName.toLowerCase()),
+              )
+            : [];
           if (!g || !bs.length) errs.push(`Insurer group or brand not found: ${part}.`);
           else bs.forEach((b) => access.push(g.name + '|' + b.name));
         }
       }
-      const user: NewUser | null = errs.length ? null : { first, last, email, phone, role: role as Role, allGroups: role === 'Adjuster' && !!grp ? false : true, access: role === 'Adjuster' && grp ? [...new Set(access)] : [] };
+      const user: NewUser | null = errs.length
+        ? null
+        : {
+            first,
+            last,
+            email,
+            phone,
+            role: role as Role,
+            allGroups: role === 'Adjuster' && !!grp ? false : true,
+            access: role === 'Adjuster' && grp ? [...new Set(access)] : [],
+          };
       return { n: i + 2, raw, errs, user };
     });
   }
@@ -590,7 +757,11 @@ export class UsersComponent {
   addBulk() {
     const ok = this.bulkOk();
     if (!ok.length) return;
-    this.admin.addUsers(this.orgId(), ok.map((r) => r.user!), this.me);
+    this.admin.addUsers(
+      this.orgId(),
+      ok.map((r) => r.user!),
+      this.me,
+    );
     this.bulkOpen.set(false);
     this.bulkRows.set(null);
     this.flash.show(`${ok.length} users added. Welcome emails have been sent.`);

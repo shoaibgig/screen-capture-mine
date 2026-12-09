@@ -12,11 +12,17 @@
     <section class="card mb-2">
       <div class="card-header-bar"><h2>1. Insurer party</h2></div>
       <div class="kv">
-        <div><span>Claim number</span><strong class="mono">{{ c.claim }}</strong></div>
-        <div><span>File #</span><strong class="mono">{{ c.file }}</strong></div>
+        <div>
+          <span>Claim number</span><strong class="mono">{{ c.claim }}</strong>
+        </div>
+        <div>
+          <span>File #</span><strong class="mono">{{ c.file }}</strong>
+        </div>
         <div><span>Group / Brand</span>{{ c.group }} · {{ c.brand }}</div>
         <div><span>Insured</span>{{ c.parties[0].name }}</div>
-        <div><span>Insured rego</span><strong class="mono">{{ c.rego }}</strong></div>
+        <div>
+          <span>Insured rego</span><strong class="mono">{{ c.rego }}</strong>
+        </div>
         <div><span>Email</span>{{ c.parties[0].email || '—' }}</div>
         <div><span>Mobile</span>{{ c.parties[0].mobile || '—' }}</div>
       </div>
@@ -35,7 +41,9 @@
       <div class="card-header-bar"><h2>3. Loss details</h2></div>
       <div class="kv">
         <div><span>Loss date</span>{{ c.lossDate }}</div>
-        <div><span>Claim status</span><span class="chip s-open">{{ c.status }}</span></div>
+        <div>
+          <span>Claim status</span><span class="chip s-open">{{ c.status }}</span>
+        </div>
         <div><span>Policy type</span>{{ c.policy }}</div>
         <div><span>Location</span>{{ c.suburb }} {{ c.state }} {{ c.postcode }}</div>
       </div>
@@ -45,7 +53,10 @@
       <div class="card-header-bar"><h2>4. Third parties</h2></div>
       @for (p of c.parties.slice(1); track p.id) {
         <div class="kv kv-section">
-          <div><span>{{ p.role }}</span>{{ p.name || 'Name unknown' }} · <strong class="mono">{{ p.rego }}</strong></div>
+          <div>
+            <span>{{ p.role }}</span>{{ p.name || 'Name unknown' }} ·
+            <strong class="mono">{{ p.rego }}</strong>
+          </div>
           <div><span>Insurer</span>{{ p.group || '—' }} {{ p.brand ? '· ' + p.brand : '' }}</div>
           <div><span>Email</span>{{ p.email || '—' }}</div>
           <div><span>Mobile</span>{{ p.mobile || '—' }}</div>

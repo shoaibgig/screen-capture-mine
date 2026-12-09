@@ -32,9 +32,18 @@ export class StaffLayoutComponent {
   readonly setupOpen = signal(true);
 
   /** Notifications for claims this user may see. */
-  readonly notices = computed(() => this.store.notices().filter(n => this.auth.claimIds().has(n.claimId)));
-  readonly unread = computed(() => this.notices().filter(n => !n.read).length);
-  readonly initials = computed(() => (this.auth.name() || '?').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase());
+  readonly notices = computed(() =>
+    this.store.notices().filter((n) => this.auth.claimIds().has(n.claimId)),
+  );
+  readonly unread = computed(() => this.notices().filter((n) => !n.read).length);
+  readonly initials = computed(() =>
+    (this.auth.name() || '?')
+      .split(' ')
+      .map((s) => s[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase(),
+  );
 
   constructor() {
     this.idle.start();
@@ -49,7 +58,7 @@ export class StaffLayoutComponent {
         this.router.navigateByUrl('/login', { replaceUrl: true });
       }
     });
-    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.navOpen.set(false);
       this.bell.set(false);
       this.accountOpen.set(false);
@@ -64,19 +73,19 @@ export class StaffLayoutComponent {
   toggleBell() {
     this.accountOpen.set(false);
     this.themeMenuOpen.set(false);
-    this.bell.update(v => !v);
+    this.bell.update((v) => !v);
   }
 
   toggleAccount() {
     this.bell.set(false);
     this.themeMenuOpen.set(false);
-    this.accountOpen.update(v => !v);
+    this.accountOpen.update((v) => !v);
   }
 
   toggleThemeMenu() {
     this.bell.set(false);
     this.accountOpen.set(false);
-    this.themeMenuOpen.update(v => !v);
+    this.themeMenuOpen.update((v) => !v);
   }
 
   changeTheme(t: ThemeAppearance) {
@@ -85,15 +94,15 @@ export class StaffLayoutComponent {
   }
 
   read(id: number) {
-    this.store.mut(s => {
-      const n = s.notices.find(x => x.id === id);
+    this.store.mut((s) => {
+      const n = s.notices.find((x) => x.id === id);
       if (n) n.read = true;
     });
     this.bell.set(false);
   }
 
   markAll() {
-    this.store.mut(s => s.notices.forEach(n => (n.read = true)));
+    this.store.mut((s) => s.notices.forEach((n) => (n.read = true)));
   }
 
   mmss(s: number) {

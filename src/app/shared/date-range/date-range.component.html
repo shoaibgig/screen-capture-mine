@@ -5,11 +5,24 @@
   </button>
   @if (open()) {
     <div class="dr-pop">
-      <label class="fld">From
-        <input type="date" [ngModel]="from()" (ngModelChange)="setFrom($event)" [max]="to() || today" />
+      <label class="fld"
+        >From
+        <input
+          type="date"
+          [ngModel]="from()"
+          (ngModelChange)="setFrom($event)"
+          [max]="to() || today"
+        />
       </label>
-      <label class="fld">To
-        <input type="date" [ngModel]="to()" (ngModelChange)="setTo($event)" [min]="from()" [max]="today" />
+      <label class="fld"
+        >To
+        <input
+          type="date"
+          [ngModel]="to()"
+          (ngModelChange)="setTo($event)"
+          [min]="from()"
+          [max]="today"
+        />
       </label>
       <div class="row">
         <button type="button" class="btn xs ghost" (click)="clear()">Clear</button>

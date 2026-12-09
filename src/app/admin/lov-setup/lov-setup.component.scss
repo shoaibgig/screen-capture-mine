@@ -36,7 +36,9 @@
   cursor: pointer;
   text-align: left;
   color: var(--ink);
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .lst:hover:not(.on) {

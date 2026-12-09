@@ -1,6 +1,5 @@
 import { Component, ElementRef, HostListener, inject, input, model, signal } from '@angular/core';
 
-/** Drop-down with tick boxes, styled like the app's other selects. An empty selection means "All". */
 @Component({
   selector: 'sc-multi-select',
   templateUrl: './multi-select.component.html',

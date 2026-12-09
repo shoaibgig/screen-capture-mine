@@ -96,7 +96,10 @@
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(6px);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
 }
 
 .brand-feature-item:hover {
@@ -144,7 +147,9 @@
   background: #ffffff;
   border-radius: 20px;
   border: 1px solid #eef1f5;
-  box-shadow: 0 20px 50px rgba(30, 41, 59, 0.08), 0 4px 12px rgba(30, 41, 59, 0.04);
+  box-shadow:
+    0 20px 50px rgba(30, 41, 59, 0.08),
+    0 4px 12px rgba(30, 41, 59, 0.04);
   overflow: hidden;
 }
 
@@ -157,9 +162,15 @@
 }
 
 @keyframes login-accent-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 .login-card-body {
@@ -239,7 +250,9 @@
   border-radius: 8px;
   overflow: hidden;
   background: #ffffff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .input-group-merge:focus-within {
@@ -292,7 +305,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .password-toggle:hover {
@@ -315,7 +330,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
 }
 
 .btn-primary-custom:hover {
@@ -393,6 +411,14 @@
   font-weight: 600;
 }
 
-.forgot-link { align-self: flex-end; margin-top: -4px; }
-.login-flash { display: block; margin-bottom: 12px; }
-.demo-mail { margin: 8px 0 0; }
+.forgot-link {
+  align-self: flex-end;
+  margin-top: -4px;
+}
+.login-flash {
+  display: block;
+  margin-bottom: 12px;
+}
+.demo-mail {
+  margin: 8px 0 0;
+}

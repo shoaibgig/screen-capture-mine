@@ -16,17 +16,15 @@ export class PartyAccessComponent {
   code = '';
   err = '';
   readonly links = computed(() =>
-    this.store
-      .claims()
-      .flatMap((c) =>
-        c.parties
-          .filter((p) => p.status !== 'Not initiated')
-          .map((p) => ({
-            token: p.token,
-            label: `${c.file} · ${p.role} · ${p.name || p.rego}`,
-            status: p.status,
-          })),
-      ),
+    this.store.claims().flatMap((c) =>
+      c.parties
+        .filter((p) => p.status !== 'Not initiated')
+        .map((p) => ({
+          token: p.token,
+          label: `${c.file} · ${p.role} · ${p.name || p.rego}`,
+          status: p.status,
+        })),
+    ),
   );
   open() {
     const t = this.code.trim().toLowerCase();

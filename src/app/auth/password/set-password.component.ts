@@ -42,7 +42,9 @@ export class SetPasswordComponent {
       return;
     }
     const first = !this.token();
-    const errs = first ? this.auth.completeFirst(this.pw) : this.auth.completeReset(this.token()!, this.pw);
+    const errs = first
+      ? this.auth.completeFirst(this.pw)
+      : this.auth.completeReset(this.token()!, this.pw);
     if (errs.length) {
       this.errors.set(errs);
       return;

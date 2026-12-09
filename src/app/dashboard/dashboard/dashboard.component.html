@@ -2,7 +2,9 @@
 <div class="page-header">
   <div>
     <h1 class="page-header-title">Claims Dashboard</h1>
-    <p class="page-header-text">Monitor, initiate, and review SceneCapture statements in real time.</p>
+    <p class="page-header-text">
+      Monitor, initiate, and review SceneCapture statements in real time.
+    </p>
   </div>
   <div class="row inline-group">
     <a class="btn sm pill" routerLink="/claims/new" [queryParams]="{ tab: 'bulk' }">
@@ -49,13 +51,20 @@
   <div class="card-header-bar">
     <h2 class="filter-title"><i class="bi bi-funnel me-1 filter-icon"></i> Filter Records</h2>
     <button class="btn sm pill" (click)="clear()" [disabled]="!active()">
-      <i class="bi bi-arrow-counterclockwise"></i> Clear filters{{ active() ? ' (' + active() + ')' : '' }}
+      <i class="bi bi-arrow-counterclockwise"></i> Clear filters{{
+        active() ? ' (' + active() + ')' : ''
+      }}
     </button>
   </div>
   <div class="filters">
     <label class="fld search-field">
       Search
-      <input type="search" [(ngModel)]="q" (ngModelChange)="page.set(1)" placeholder="File #, Claim #, rego or name">
+      <input
+        type="search"
+        [(ngModel)]="q"
+        (ngModelChange)="page.set(1)"
+        placeholder="File #, Claim #, rego or name"
+      />
     </label>
     <label class="fld">
       Group / Brand
@@ -108,8 +117,8 @@
       </select>
     </label>
     @if (fDate === 'custom') {
-      <label class="fld">From<input type="date" [(ngModel)]="dFrom"></label>
-      <label class="fld">To<input type="date" [(ngModel)]="dTo" [min]="dFrom"></label>
+      <label class="fld">From<input type="date" [(ngModel)]="dFrom" /></label>
+      <label class="fld">To<input type="date" [(ngModel)]="dTo" [min]="dFrom" /></label>
     }
   </div>
 </section>
@@ -120,7 +129,9 @@
     <i class="bi bi-check2-square filter-icon"></i>
     <strong>{{ selIds().length }} claim{{ selIds().length > 1 ? 's' : '' }} selected</strong>
     <span class="spacer"></span>
-    <button class="btn sm pill" (click)="sel.set({})"><i class="bi bi-x-circle"></i> Clear selection</button>
+    <button class="btn sm pill" (click)="sel.set({})">
+      <i class="bi bi-x-circle"></i> Clear selection
+    </button>
     <button class="btn sm pill pri" (click)="bulkOpen.set(true)">
       <i class="bi bi-send"></i> Initiate SceneCapture
     </button>
@@ -130,10 +141,15 @@
   <div class="banner" [class.ok]="!r.failed" [class.warn]="r.failed" role="status">
     <i [class]="r.failed ? 'bi bi-exclamation-triangle-fill' : 'bi bi-check-circle-fill'"></i>
     <span>
-      <strong>{{ r.sent }} request{{ r.sent === 1 ? '' : 's' }} sent</strong> · {{ r.failed }} failed · {{ r.skipped }} skipped.
-      @if (r.failed) { Failed parties are flagged below; add contact details to send. }
+      <strong>{{ r.sent }} request{{ r.sent === 1 ? '' : 's' }} sent</strong> ·
+      {{ r.failed }} failed · {{ r.skipped }} skipped.
+      @if (r.failed) {
+        Failed parties are flagged below; add contact details to send.
+      }
     </span>
-    <button class="btn sm pill spacer" (click)="bulkResult.set(null)"><i class="bi bi-x-lg"></i> Dismiss</button>
+    <button class="btn sm pill spacer" (click)="bulkResult.set(null)">
+      <i class="bi bi-x-lg"></i> Dismiss
+    </button>
   </div>
 }
 
@@ -144,7 +160,9 @@
       <h2 class="list-title">Claims Ingestion List</h2>
       <span class="xs muted">Real-time SceneCapture status tracking across parties</span>
     </div>
-    <span class="pill">Total: <strong class="total-count">{{ rows().length }}</strong></span>
+    <span class="pill"
+      >Total: <strong class="total-count">{{ rows().length }}</strong></span
+    >
   </div>
 
   <div class="tbl-wrap table-in-card">
@@ -152,14 +170,21 @@
       <thead>
         <tr>
           <th class="col-select">
-            <input type="checkbox" aria-label="Select all claims on this page" [checked]="allOnPage()" (change)="toggleAll($any($event.target).checked)">
+            <input
+              type="checkbox"
+              aria-label="Select all claims on this page"
+              [checked]="allOnPage()"
+              (change)="toggleAll($any($event.target).checked)"
+            />
           </th>
           <th>File #</th>
           <th>Claim #</th>
           <th>Group / Brand</th>
           <th>Insured rego</th>
           <th>Policy type</th>
-          @if (showAdj()) { <th>Adjuster</th> }
+          @if (showAdj()) {
+            <th>Adjuster</th>
+          }
           <th>Party</th>
           <th>Mode</th>
           <th>Diagramming status</th>
@@ -170,10 +195,17 @@
         @for (c of pageRows(); track c.id) {
           <tr>
             <td>
-              <input type="checkbox" [attr.aria-label]="'Select ' + c.file" [checked]="sel()[c.id]" (change)="toggle(c.id, $any($event.target).checked)">
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Select ' + c.file"
+                [checked]="sel()[c.id]"
+                (change)="toggle(c.id, $any($event.target).checked)"
+              />
             </td>
             <td>
-              <a class="mono inline-group0" [routerLink]="['/claims', c.id, 'scenecapture']">{{ c.file }}</a>
+              <a class="mono inline-group0" [routerLink]="['/claims', c.id, 'scenecapture']">{{
+                c.file
+              }}</a>
             </td>
             <td class="mono inline-group1">{{ c.claim }}</td>
             <td>
@@ -182,7 +214,9 @@
             </td>
             <td class="mono inline-group1">{{ c.rego }}</td>
             <td>{{ c.policy }}</td>
-            @if (showAdj()) { <td>{{ c.adj }}</td> }
+            @if (showAdj()) {
+              <td>{{ c.adj }}</td>
+            }
             <td>
               <div class="ln">
                 @for (p of c.parties; track p.id) {
@@ -196,7 +230,9 @@
                   <span>
                     {{ p.mode || '—' }}
                     @if (p.err) {
-                      <br><span class="err"><i class="bi bi-exclamation-triangle-fill"></i> Failed: {{ p.err }}</span>
+                      <br /><span class="err"
+                        ><i class="bi bi-exclamation-triangle-fill"></i> Failed: {{ p.err }}</span
+                      >
                     }
                   </span>
                 }
@@ -205,7 +241,9 @@
             <td>
               <div class="ln">
                 @for (p of c.parties; track p.id) {
-                  <span><span class="chip" [class]="'chip ' + chip(p)">{{ p.status }}</span></span>
+                  <span
+                    ><span class="chip" [class]="'chip ' + chip(p)">{{ p.status }}</span></span
+                  >
                 }
               </div>
             </td>
@@ -213,13 +251,21 @@
               <div class="ln inline-group4">
                 @for (p of c.parties; track p.id; let i = $index) {
                   <span class="row inline-group5">
-                    <a class="btn sm view" [routerLink]="['/claims', c.id, 'scenecapture']" [queryParams]="{ p: i }">
+                    <a
+                      class="btn sm view"
+                      [routerLink]="['/claims', c.id, 'scenecapture']"
+                      [queryParams]="{ p: i }"
+                    >
                       <i class="bi bi-eye"></i> View
                     </a>
                     @if (p.err) {
-                      <button class="btn sm pri" (click)="openContact(c, i)"><i class="bi bi-person-plus"></i> Add contact</button>
+                      <button class="btn sm pri" (click)="openContact(c, i)">
+                        <i class="bi bi-person-plus"></i> Add contact
+                      </button>
                     } @else if (p.status === 'Not initiated') {
-                      <button class="btn sm pri" (click)="initOne(c, i)"><i class="bi bi-send"></i> Initiate</button>
+                      <button class="btn sm pri" (click)="initOne(c, i)">
+                        <i class="bi bi-send"></i> Initiate
+                      </button>
                     }
                   </span>
                 }
@@ -260,11 +306,20 @@
   <div class="table-foot small">
     <div class="row inline-group">
       <span class="muted">Showing</span>
-      <strong>{{ rows().length ? (page() - 1) * size + 1 : 0 }}–{{ min(page() * size, rows().length) }}</strong>
+      <strong
+        >{{ rows().length ? (page() - 1) * size + 1 : 0 }}–{{
+          min(page() * size, rows().length)
+        }}</strong
+      >
       <span class="muted">of</span>
       <strong>{{ rows().length }}</strong>
       <span class="muted">claims</span>
-      <select class="inp inline-group7" [(ngModel)]="size" (ngModelChange)="page.set(1)" aria-label="Rows per page">
+      <select
+        class="inp inline-group7"
+        [(ngModel)]="size"
+        (ngModelChange)="page.set(1)"
+        aria-label="Rows per page"
+      >
         <option [ngValue]="5">5 / page</option>
         <option [ngValue]="25">25 / page</option>
         <option [ngValue]="50">50 / page</option>
@@ -273,11 +328,24 @@
     </div>
 
     <div class="row inline-group">
-      <button class="btn sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)" aria-label="Previous page">
+      <button
+        class="btn sm"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+        aria-label="Previous page"
+      >
         <i class="bi bi-chevron-left"></i> Prev
       </button>
-      <span class="muted">Page <strong class="inline-group8">{{ page() }}</strong> of <strong class="inline-group8">{{ pages() }}</strong></span>
-      <button class="btn sm" [disabled]="page() >= pages()" (click)="page.set(page() + 1)" aria-label="Next page">
+      <span class="muted"
+        >Page <strong class="inline-group8">{{ page() }}</strong> of
+        <strong class="inline-group8">{{ pages() }}</strong></span
+      >
+      <button
+        class="btn sm"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+        aria-label="Next page"
+      >
         Next <i class="bi bi-chevron-right"></i>
       </button>
     </div>
@@ -288,10 +356,20 @@
 
 @if (bulkOpen()) {
   <div class="overlay" (click)="bulkOpen.set(false)">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bh" (click)="$event.stopPropagation()">
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bh"
+      (click)="$event.stopPropagation()"
+    >
       <div class="card-header-bar">
-        <h2 id="bh">Initiate SceneCapture for {{ selIds().length }} claim{{ selIds().length > 1 ? 's' : '' }}</h2>
-        <button type="button" class="btn icon-btn" (click)="bulkOpen.set(false)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <h2 id="bh">
+          Initiate SceneCapture for {{ selIds().length }} claim{{ selIds().length > 1 ? 's' : '' }}
+        </h2>
+        <button type="button" class="btn icon-btn" (click)="bulkOpen.set(false)" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
       <div class="grid2">
         <div class="card inline-group9">
@@ -306,13 +384,16 @@
         </div>
       </div>
       <div class="small muted">
-        <strong class="inline-group8">Rules from SceneCapture setup</strong> (set by your admin)<br>
-        Insured: {{ store.setup().order.Insured.join(' → ') }} · Third party: {{ store.setup().order['Third party'].join(' → ') }} · first available channel
+        <strong class="inline-group8">Rules from SceneCapture setup</strong> (set by your admin)<br />
+        Insured: {{ store.setup().order.Insured.join(' → ') }} · Third party:
+        {{ store.setup().order['Third party'].join(' → ') }} · first available channel
       </div>
       <div class="row filter-title3">
         <button class="btn" (click)="bulkOpen.set(false)"><i class="bi bi-x-lg"></i> Cancel</button>
         <button class="btn pri" [disabled]="!bulk().toSend" (click)="runBulk()">
-          <i class="bi bi-send"></i> Send {{ bulk().toSend }} request{{ bulk().toSend === 1 ? '' : 's' }}
+          <i class="bi bi-send"></i> Send {{ bulk().toSend }} request{{
+            bulk().toSend === 1 ? '' : 's'
+          }}
         </button>
       </div>
     </div>
@@ -324,15 +405,27 @@
     <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="card-header-bar">
         <h2>Add contact · {{ ct.c.parties[ct.i].role }} on {{ ct.c.file }}</h2>
-        <button type="button" class="btn icon-btn" (click)="contact.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="btn icon-btn" (click)="contact.set(null)" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
-      <p class="small muted filter-title4">Add a mobile or email. The request is sent as soon as you save.</p>
-      <label class="fld" [class.invalid]="cErr">Mobile<input [(ngModel)]="cMob" placeholder="04xx xxx xxx" inputmode="tel"></label>
-      <label class="fld" [class.invalid]="cErr">Email<input [(ngModel)]="cEmail" type="email"></label>
-      @if (cErr) { <span class="err" role="alert">{{ cErr }}</span> }
+      <p class="small muted filter-title4">
+        Add a mobile or email. The request is sent as soon as you save.
+      </p>
+      <label class="fld" [class.invalid]="cErr"
+        >Mobile<input [(ngModel)]="cMob" placeholder="04xx xxx xxx" inputmode="tel"
+      /></label>
+      <label class="fld" [class.invalid]="cErr"
+        >Email<input [(ngModel)]="cEmail" type="email"
+      /></label>
+      @if (cErr) {
+        <span class="err" role="alert">{{ cErr }}</span>
+      }
       <div class="row filter-title3">
         <button class="btn" (click)="contact.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
-        <button class="btn pri" (click)="saveContact()"><i class="bi bi-send"></i> Save and send</button>
+        <button class="btn pri" (click)="saveContact()">
+          <i class="bi bi-send"></i> Save and send
+        </button>
       </div>
     </div>
   </div>

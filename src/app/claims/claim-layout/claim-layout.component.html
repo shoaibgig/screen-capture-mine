@@ -12,7 +12,8 @@
         <span class="chip s-in mono">{{ c.claim }}</span>
       </div>
       <p class="page-header-text">
-        {{ c.group }} · {{ c.brand }} · Insured rego <strong class="mono">{{ c.rego }}</strong> · {{ c.policy }} · Loss date {{ c.lossDate }} · Adjuster {{ c.adj || 'Unassigned' }}
+        {{ c.group }} · {{ c.brand }} · Insured rego <strong class="mono">{{ c.rego }}</strong> ·
+        {{ c.policy }} · Loss date {{ c.lossDate }} · Adjuster {{ c.adj || 'Unassigned' }}
       </p>
     </div>
   </div>
@@ -34,7 +35,8 @@
       <i class="bi bi-folder2-open"></i> Files &amp; documents
     </a>
     <a aria-disabled="true" title="Coming in Phase 2">
-      <i class="bi bi-shield-check"></i> Liability analysis <span class="chip s-ni phase-chip">Phase 2</span>
+      <i class="bi bi-shield-check"></i> Liability analysis
+      <span class="chip s-ni phase-chip">Phase 2</span>
     </a>
   </nav>
 
@@ -43,6 +45,8 @@
   <div class="card empty">
     <i class="bi bi-exclamation-circle muted placeholder-icon"></i>
     <h2>Claim not found</h2>
-    <a class="btn pri sm pill" routerLink="/dashboard"><i class="bi bi-arrow-left"></i> Back to claims</a>
+    <a class="btn pri sm pill" routerLink="/dashboard"
+      ><i class="bi bi-arrow-left"></i> Back to claims</a
+    >
   </div>
 }

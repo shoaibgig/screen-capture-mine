@@ -9,7 +9,9 @@
   text-align: center;
   cursor: pointer;
   background: var(--surface2);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .drop:hover {

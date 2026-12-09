@@ -1,10 +1,6 @@
 export type Role = 'GSA' | 'Party Admin' | 'Adjuster';
 export type UserStatus =
-  | 'Invited'
-  | 'Invite expired'
-  | 'Invitation cancelled'
-  | 'Active'
-  | 'Deactivated';
+  'Invited' | 'Invite expired' | 'Invitation cancelled' | 'Active' | 'Deactivated';
 export type PartyStatus = 'Not initiated' | 'Initiated' | 'Received' | 'Completed';
 export type Channel = 'SMS' | 'Email' | 'WhatsApp';
 export type VehicleKind =

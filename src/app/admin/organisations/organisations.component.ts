@@ -24,7 +24,16 @@ interface OrgForm {
   dEmail: string;
 }
 const blank = (): OrgForm => ({
-  name: '', code: '', first: '', last: '', email: '', phone: '', same: false, dFirst: '', dLast: '', dEmail: '',
+  name: '',
+  code: '',
+  first: '',
+  last: '',
+  email: '',
+  phone: '',
+  same: false,
+  dFirst: '',
+  dLast: '',
+  dEmail: '',
 });
 
 /** The GSA's home page: all insurer organisations, with a side panel to create, view, edit, deactivate and reactivate. */
@@ -69,7 +78,9 @@ export class OrganisationsComponent {
     const p = Math.min(this.page(), this.pages());
     return this.filtered().slice((p - 1) * this.size, p * this.size);
   });
-  readonly filtering = computed(() => !!(this.q() || this.status() !== 'All' || this.from() || this.to()));
+  readonly filtering = computed(
+    () => !!(this.q() || this.status() !== 'All' || this.from() || this.to()),
+  );
   clear() {
     this.q.set('');
     this.status.set('All');
@@ -124,7 +135,15 @@ export class OrganisationsComponent {
     this.mode.set('view');
   }
   private fillFrom(o: Org) {
-    this.f = { ...blank(), name: o.name, code: o.code, first: o.first, last: o.last, email: o.email, phone: o.phone };
+    this.f = {
+      ...blank(),
+      name: o.name,
+      code: o.code,
+      first: o.first,
+      last: o.last,
+      email: o.email,
+      phone: o.phone,
+    };
     this.snapshot();
   }
   /** The row being shown, kept fresh from the store. */
@@ -196,15 +215,25 @@ export class OrganisationsComponent {
   canSave() {
     const f = this.f;
     if (this.mode() === 'edit') return this.dirty();
-    return !!(f.name.trim() && f.code.trim() && f.last.trim() && f.email.trim() && f.dLast.trim() && f.dEmail.trim());
+    return !!(
+      f.name.trim() &&
+      f.code.trim() &&
+      f.last.trim() &&
+      f.email.trim() &&
+      f.dLast.trim() &&
+      f.dEmail.trim()
+    );
   }
   validate(): Record<string, string> {
     const f = this.f,
       E: Record<string, string> = {},
       id = this.mode() === 'edit' ? this.org()!.id : '';
     const name = f.name.trim();
-    if (name.length < 2 || name.length > 200) E['name'] = 'Enter the organisation name (2–200 characters).';
-    else if (this.store.orgs().some((o) => o.id !== id && o.name.toLowerCase() === name.toLowerCase()))
+    if (name.length < 2 || name.length > 200)
+      E['name'] = 'Enter the organisation name (2–200 characters).';
+    else if (
+      this.store.orgs().some((o) => o.id !== id && o.name.toLowerCase() === name.toLowerCase())
+    )
       E['name'] = 'An organisation with this name already exists.';
     if (this.mode() === 'create') {
       if (!/^[A-Za-z0-9]{2,10}$/.test(f.code.trim())) E['code'] = 'Use 2–10 letters or numbers.';
@@ -217,7 +246,8 @@ export class OrganisationsComponent {
     if (this.mode() === 'create') {
       if (!f.dLast.trim()) E['dLast'] = 'Enter the Default Party Admin’s last name.';
       if (!RE.email.test(f.dEmail.trim())) E['dEmail'] = 'Enter a valid email address.';
-      else if (this.admin.emailTaken(f.dEmail)) E['dEmail'] = 'A user with this email already exists.';
+      else if (this.admin.emailTaken(f.dEmail))
+        E['dEmail'] = 'A user with this email already exists.';
     }
     return E;
   }
@@ -244,7 +274,11 @@ export class OrganisationsComponent {
     const n = this.admin.activeNonDefault(this.org()!.id).length;
     if (n) {
       this.stillActive.set(n);
-      this.say('err', `Deactivate all users except the Default Party Admin first. ${n} user${n === 1 ? ' is' : 's are'} still active.`, false);
+      this.say(
+        'err',
+        `Deactivate all users except the Default Party Admin first. ${n} user${n === 1 ? ' is' : 's are'} still active.`,
+        false,
+      );
       return;
     }
     this.panelMsg.set(null);
