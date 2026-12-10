@@ -138,8 +138,14 @@
   text-overflow: ellipsis;
 }
 
+/* Remove Bootstrap's default caret; the chevron icon is the only indicator. */
+.dropdown-toggle::after {
+  display: none !important;
+}
+
 .chevron-icon {
   font-size: 0.72rem;
+  margin-left: auto;
   color: var(--muted-soft);
 }
 
@@ -185,11 +191,13 @@
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .dropup-host {
   position: relative;
 }
+
 
 .cm-dropdown {
   background: var(--surface);
@@ -204,7 +212,8 @@
 .dropup-menu {
   position: absolute;
   bottom: calc(100% + 8px);
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .cm-dropdown-item {
@@ -669,6 +678,34 @@
 
   .cm-main {
     padding: 1.25rem 1rem 2.5rem;
+  }
+
+  .cm-header {
+    padding: 0 0.75rem;
+  }
+  .header-end {
+    gap: 4px;
+    min-width: 0;
+  }
+  .header-start {
+    min-width: 0;
+  }
+  .sc-tag {
+    display: none;
+  }
+  .account-trigger {
+    padding: 4px;
+    gap: 4px;
+  }
+  .sidebar-close {
+    margin-left: auto;
+  }
+  .sidebar-backdrop {
+    background: rgba(19, 33, 68, 0.6);
+    z-index: 1040;
+  }
+  .cm-sidebar {
+    z-index: 1050;
   }
 }
 

@@ -127,3 +127,19 @@
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
+
+.use-cell {
+  white-space: nowrap;
+}
+.empty-lists {
+  margin: 8px 4px;
+}
+
+@media (max-width: 767.98px) {
+  .side,
+  .lov-list-card {
+    width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}

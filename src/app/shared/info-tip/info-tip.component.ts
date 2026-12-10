@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-/** Small "i" button that opens a tooltip with help text (works on click, hover and keyboard). */
+/** Small "i" button that shows a tooltip with help text on hover or keyboard focus. */
 @Component({
   selector: 'sc-info',
   templateUrl: './info-tip.component.html',

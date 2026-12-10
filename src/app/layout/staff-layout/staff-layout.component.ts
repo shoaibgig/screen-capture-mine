@@ -1,4 +1,12 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { Auth } from '../../core/auth';
@@ -68,6 +76,21 @@ export class StaffLayoutComponent {
 
   isSetupActive(): boolean {
     return this.router.url.startsWith('/setup');
+  }
+
+  /** Escape closes any open popover; a click outside the popovers closes them too. */
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.closePopovers();
+  }
+  @HostListener('document:click', ['$event'])
+  onDocClick(ev: MouseEvent) {
+    if (!(ev.target as HTMLElement | null)?.closest('.pop-host, .dropup-host')) this.closePopovers();
+  }
+  private closePopovers() {
+    this.bell.set(false);
+    this.accountOpen.set(false);
+    this.themeMenuOpen.set(false);
   }
 
   toggleBell() {

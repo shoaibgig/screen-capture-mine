@@ -31,6 +31,6 @@ export class NotificationSettingsComponent {
   ];
   toggle(k: string) {
     this.store.mut((s) => (s.notifyPrefs[k] = s.notifyPrefs[k] === false));
-    this.toast.show('Saved.', 'ok', 1500);
+    this.toast.show('Saved.', 'ok', 2500);
   }
 }

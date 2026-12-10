@@ -28,6 +28,15 @@
 
       <button
         type="button"
+        class="btn icon-btn mobile-only sidebar-close"
+        (click)="navOpen.set(false)"
+        aria-label="Close menu"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+
+      <button
+        type="button"
         class="sidebar-toggler desktop-only"
         (click)="sidebarCollapsed.set(!sidebarCollapsed())"
         [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
@@ -250,9 +259,11 @@
                   }
                 </div>
                 <div class="row header-actions">
-                  <button type="button" class="btn ghost xs" (click)="markAll()">
-                    <i class="bi bi-check2-all"></i> Mark all as read
-                  </button>
+                  @if (unread()) {
+                    <button type="button" class="btn ghost xs" (click)="markAll()">
+                      <i class="bi bi-check2-all"></i> Mark all as read
+                    </button>
+                  }
                   <button
                     type="button"
                     class="btn icon-btn close-button"
@@ -339,20 +350,6 @@
                 <i class="bi bi-bell"></i>
                 <span>Notifications settings</span>
               </a>
-              <button
-                type="button"
-                class="cm-dropdown-item"
-                (click)="themeService.toggleTheme(); accountOpen.set(false)"
-              >
-                <i
-                  [class]="
-                    themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'
-                  "
-                ></i>
-                <span
-                  >Switch to {{ themeService.effective() === 'dark' ? 'Light' : 'Dark' }} Mode</span
-                >
-              </button>
               <div class="popover-divider"></div>
               <button type="button" class="cm-dropdown-item danger-item" (click)="logout()">
                 <i class="bi bi-box-arrow-right"></i>
@@ -390,14 +387,7 @@
     <!-- Footer (Claim Match Style) -->
     <footer class="cm-footer">
       <span class="small muted">&copy; Gigaforce. 2026. &middot; SceneCapture</span>
-      <div class="row notifications-title-row">
-        <button type="button" class="btn xs ghost" (click)="themeService.toggleTheme()">
-          <i
-            [class]="themeService.effective() === 'dark' ? 'bi bi-brightness-high' : 'bi bi-moon'"
-          ></i>
-          {{ themeService.effective() === 'dark' ? 'Light mode' : 'Dark mode' }}
-        </button>
-      </div>
+
     </footer>
   </div>
 </div>

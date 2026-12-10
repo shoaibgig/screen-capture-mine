@@ -297,7 +297,14 @@ export const roleGuard =
 export const claimGuard: CanActivateFn = (route) => {
   const a = inject(Auth);
   const c = inject(Store).claim(route.paramMap.get('id') || '');
-  return c && a.canSee(c) ? true : inject(Router).parseUrl('/forbidden?claim=1');
+  if (!c) return inject(Router).parseUrl('/forbidden?claim=missing');
+  return a.canSee(c) ? true : inject(Router).parseUrl('/forbidden?claim=1');
+};
+/** The login page is for signed-out users; signed-in users go to their home page. */
+export const loggedOutGuard: CanActivateFn = () => {
+  const a = inject(Auth);
+  const r = inject(Router);
+  return a.user() && a.valid && a.user()!.pwSet ? r.parseUrl(a.home()) : true;
 };
 /** The Set password page needs a signed-in user who still has a temporary password. */
 export const firstSignInGuard: CanActivateFn = () => {

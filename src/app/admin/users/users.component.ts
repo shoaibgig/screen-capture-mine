@@ -13,6 +13,7 @@ import { BannerComponent } from '../../shared/banner/banner.component';
 import { ConfirmComponent } from '../../shared/confirm/confirm.component';
 import { DateRangeComponent } from '../../shared/date-range/date-range.component';
 import { MultiSelectComponent } from '../../shared/multi-select/multi-select.component';
+import { PhoneInputDirective } from '../../shared/phone-input.directive';
 
 interface UserForm {
   first: string;
@@ -32,6 +33,14 @@ const blank = (): UserForm => ({
   allGroups: true,
   access: [],
 });
+const PICKED_ORG = 'sc-picked-org';
+function readPickedOrg(): string {
+  try {
+    return sessionStorage.getItem(PICKED_ORG) ?? '';
+  } catch {
+    return '';
+  }
+}
 const TEMPLATE_COLS = [
   'First name',
   'Last name',
@@ -64,6 +73,7 @@ const statusChip = (s: UserStatus) =>
     ConfirmComponent,
     DateRangeComponent,
     MultiSelectComponent,
+    PhoneInputDirective,
   ],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
@@ -83,7 +93,8 @@ export class UsersComponent {
 
   // ---------- which organisation ----------
   readonly isGsa = computed(() => this.auth.has('GSA'));
-  readonly pickedOrg = signal('');
+  /** The organisation chosen by the GSA is remembered for the session. */
+  readonly pickedOrg = signal(readPickedOrg());
   readonly orgId = computed(() =>
     this.isGsa() ? this.pickedOrg() : (this.auth.user()?.orgId ?? ''),
   );
@@ -93,6 +104,7 @@ export class UsersComponent {
   readonly invitedCount = computed(
     () => this.all().filter((u) => effStatus(u) === 'Invited').length,
   );
+  readonly otherCount = computed(() => this.all().length - this.activeCount() - this.invitedCount());
   readonly defaultAdmin = computed(() =>
     this.store.users().find((u) => u.orgId === this.orgId() && u.isDefault),
   );
@@ -105,6 +117,7 @@ export class UsersComponent {
   fBrand = signal<string[]>([]);
   from = signal('');
   to = signal('');
+  readonly filtersOpen = signal(false);
   readonly page = signal(1);
   readonly size = 25;
   readonly groupOptions = computed(() =>
@@ -196,6 +209,11 @@ export class UsersComponent {
   }
   pickOrg(id: string) {
     this.pickedOrg.set(id);
+    try {
+      sessionStorage.setItem(PICKED_ORG, id);
+    } catch {
+      /* ignore */
+    }
     this.clear();
     this.closePanel();
     this.cancelChange();
@@ -271,7 +289,11 @@ export class UsersComponent {
   readonly sel = computed(() => this.store.users().find((u) => u.id === this.selId()));
   f: UserForm = blank();
   private orig = '';
-  E: Record<string, string> = {};
+  /** Fields the user has visited, and whether Save was attempted: errors show for these. */
+  private touched = new Set<string>();
+  private tried = false;
+  private liveKey = '';
+  private liveErrs: Record<string, string> = {};
   hint = '';
   readonly panelMsg = signal<{ kind: 'ok' | 'err'; text: string } | null>(null);
   readonly discard = signal<'cancel' | 'close' | null>(null);
@@ -282,6 +304,33 @@ export class UsersComponent {
 
   dirty() {
     return JSON.stringify(this.f) !== this.orig;
+  }
+  private resetErrors() {
+    this.touched.clear();
+    this.tried = false;
+  }
+  /** Marks a field as visited (on blur, or when it is cleared) so its error can show. */
+  touch(ev: Event, onlyIfEmpty = false) {
+    const el = ev.target as HTMLInputElement | null;
+    if (!el?.name || (onlyIfEmpty && el.value !== '')) return;
+    this.touched.add(el.name);
+  }
+  /** Current validation errors, recomputed only when the form, mode or selection changes. */
+  private errs(): Record<string, string> {
+    const key = this.mode() + this.selId() + JSON.stringify(this.f);
+    if (key !== this.liveKey) {
+      this.liveKey = key;
+      this.liveErrs = this.mode() === 'add' || this.mode() === 'edit' ? this.validate() : {};
+    }
+    return this.liveErrs;
+  }
+  err(k: string): string {
+    // The access error depends on choices made in the form (not a typed field), so it shows at once.
+    return this.tried || this.touched.has(k) || k === 'acc' ? (this.errs()[k] ?? '') : '';
+  }
+  /** Add is always clickable (Save shows what's wrong); edit needs a change first. */
+  canSaveForm() {
+    return this.mode() === 'add' ? true : this.dirty();
   }
   private snap() {
     this.orig = JSON.stringify(this.f);
@@ -295,7 +344,7 @@ export class UsersComponent {
     if (!this.ready()) return;
     this.f = blank();
     this.snap();
-    this.E = {};
+    this.resetErrors();
     this.hint = '';
     this.panelMsg.set(null);
     this.selId.set('');
@@ -304,7 +353,7 @@ export class UsersComponent {
   view(u: User) {
     this.selId.set(u.id);
     this.fill(u);
-    this.E = {};
+    this.resetErrors();
     this.panelMsg.set(null);
     this.mode.set('view');
   }
@@ -322,7 +371,7 @@ export class UsersComponent {
   }
   startEdit() {
     this.fill(this.sel()!);
-    this.E = {};
+    this.resetErrors();
     this.mode.set('edit');
   }
   cancel() {
@@ -342,7 +391,7 @@ export class UsersComponent {
   }
   private backToView() {
     this.fill(this.sel()!);
-    this.E = {};
+    this.resetErrors();
     this.mode.set('view');
   }
   closePanel() {
@@ -443,8 +492,8 @@ export class UsersComponent {
     return '';
   }
   save() {
-    this.E = this.validate();
-    if (Object.keys(this.E).length) return;
+    this.tried = true;
+    if (Object.keys(this.validate()).length) return;
     const u = this.sel();
     if (
       this.mode() === 'edit' &&

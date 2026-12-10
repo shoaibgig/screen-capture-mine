@@ -24,20 +24,17 @@ export class LoginComponent {
   err = '';
   /** Red error under the Email field. */
   emailErr = '';
+  /** Red error under the Password field. */
+  pwErr = '';
   showPassword = false;
 
-  /** Sign in stays off until both fields have at least 5 characters (spaces don't count). */
-  get ready() {
-    return this.email.trim().length >= 5 && this.pw.trim().length >= 5;
-  }
-
   go() {
-    if (!this.ready) return;
-    this.err = this.emailErr = '';
-    if (!RE.email.test(this.email.trim()) || this.email.trim().length > 254) {
-      this.emailErr = MSG.email;
-      return;
-    }
+    this.err = this.emailErr = this.pwErr = '';
+    const email = this.email.trim();
+    if (!email) this.emailErr = 'Email is required.';
+    else if (!RE.email.test(email) || email.length > 254) this.emailErr = MSG.email;
+    if (!this.pw.trim()) this.pwErr = 'Password is required.';
+    if (this.emailErr || this.pwErr) return;
     const r = this.auth.login(this.email, this.pw);
     if (r.err) {
       this.err = r.err;

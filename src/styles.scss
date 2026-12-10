@@ -1,18 +1,12 @@
-/* ==========================================================================
-   Claim Match (Front Dashboard) Design System migrated to SceneCapture
-   Preserves all SceneCapture selectors (.btn, .card, .tbl-wrap, .chip, etc.)
-   with Claim Match colors, typography, tables, buttons, badges & dark mode.
-   ========================================================================== */
 
 :root {
-  /* Brand & Accent */
+
   --accent: #377dff;
   --accent-hover: #2c6ae0;
   --accent-ink: #ffffff;
   --accent-soft: rgba(55, 125, 255, 0.1);
   --accent-ring: rgba(55, 125, 255, 0.16);
 
-  /* Ink & Neutrals (Claim Match / Front Dashboard palette) */
   --ink: #1e2022;
   --ink-strong: #132144;
   --muted: #677788;
@@ -23,7 +17,6 @@
   --surface: #ffffff;
   --surface2: #f8fafd;
 
-  /* Semantic Colors */
   --ok: #00a88b;
   --ok-bright: #00c9a7;
   --ok-soft: rgba(0, 201, 167, 0.13);
@@ -38,7 +31,6 @@
   --purple: #7c5cff;
   --purple-soft: rgba(124, 92, 255, 0.12);
 
-  /* Elevation & Geometry */
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-xs: 0.3125rem;
@@ -53,7 +45,6 @@
   color-scheme: light;
 }
 
-/* Claim Match Dark Mode Tokens */
 [data-hs-theme-appearance='dark'],
 [data-bs-theme='dark'] {
   --ink: #f1f5f9;
@@ -136,6 +127,16 @@ h2 {
   font-size: 1.0625rem;
   margin: 0;
   font-weight: 600;
+  color: var(--ink-strong);
+}
+
+legend {
+  float: none;
+  width: auto;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--ink-strong);
 }
 
@@ -1458,7 +1459,6 @@ h3 {
   outline-offset: 2px;
 }
 
-/* Autofill styling matching Claim Match */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -1470,7 +1470,6 @@ textarea:-webkit-autofill {
   transition: background-color 5000s ease-in-out 0s !important;
 }
 
-/* Text & Layout Helpers */
 .muted {
   color: var(--muted);
 }
@@ -1494,8 +1493,6 @@ textarea:-webkit-autofill {
   margin: 0;
 }
 
-/* Neutralise Bootstrap's grid `.row > *` rule (width:100%, gutters) —
-   here `.row` is a plain flex row, not a Bootstrap grid row. */
 .row > * {
   flex-shrink: 1;
   width: auto;
@@ -1524,7 +1521,6 @@ textarea:-webkit-autofill {
   gap: 14px;
 }
 
-/* Page Header (Claim Match Style) */
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -1561,7 +1557,6 @@ textarea:-webkit-autofill {
   font-weight: 500;
 }
 
-/* Cards (Claim Match Front Dashboard Card) */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1583,9 +1578,6 @@ textarea:-webkit-autofill {
   border-bottom: 1px solid var(--line);
 }
 
-/* ==========================================================================
-   Buttons (Claim Match Design)
-   ========================================================================== */
 .btn {
   min-height: 38px;
   padding: 0 16px;
@@ -1629,7 +1621,6 @@ textarea:-webkit-autofill {
   box-shadow: none;
 }
 
-/* Primary Blue CTA Button */
 .btn.pri {
   background: linear-gradient(135deg, #377dff, #2c6ae0);
   border-color: #377dff;
@@ -1646,7 +1637,6 @@ textarea:-webkit-autofill {
   transform: translateY(-1px);
 }
 
-/* Danger Button */
 .btn.danger {
   background: var(--err);
   border-color: var(--err);
@@ -1706,21 +1696,12 @@ textarea:-webkit-autofill {
   flex: none;
 }
 
-.btn.view {
-  --bc: var(--info);
-  --bs: var(--info-soft);
-}
-.btn.edit {
-  --bc: #b7791f;
-  --bs: var(--warn-soft);
-}
-.btn.ok {
-  --bc: var(--ok);
-  --bs: var(--ok-soft);
-}
+.btn.view,
+.btn.edit,
+.btn.ok,
 .btn.dup {
-  --bc: var(--purple);
-  --bs: var(--purple-soft);
+  --bc: var(--accent);
+  --bs: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .btn.danger.sm,
 .btn.danger.xs {
@@ -1754,16 +1735,6 @@ textarea:-webkit-autofill {
   transform: translateY(-1px);
 }
 
-[data-hs-theme-appearance='dark'] .btn.edit,
-[data-bs-theme='dark'] .btn.edit {
-  --bc: #fbbf24;
-}
-[data-hs-theme-appearance='dark'] .btn.edit:hover:not(:disabled),
-[data-bs-theme='dark'] .btn.edit:hover:not(:disabled) {
-  color: #1e2433;
-}
-
-/* Icon-only Ghost Button (like Claim Match table eye/bell/close buttons) */
 .btn.icon-btn {
   min-height: 32px;
   width: 32px;
@@ -1780,9 +1751,6 @@ textarea:-webkit-autofill {
   color: var(--accent);
 }
 
-/* ==========================================================================
-   Form Inputs & Fields (Claim Match Style)
-   ========================================================================== */
 .fld {
   display: flex;
   flex-direction: column;
@@ -1868,9 +1836,6 @@ input[type='radio'] {
   cursor: pointer;
 }
 
-/* ==========================================================================
-   Tables (Claim Match .table-thead-bordered / .card-table Design)
-   ========================================================================== */
 .tbl-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -1928,9 +1893,6 @@ tbody tr:hover {
   background-color: rgba(255, 255, 255, 0.03);
 }
 
-/* ==========================================================================
-   Status Chips / Badges (Claim Match bg-soft-* Pill Style)
-   ========================================================================== */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -1972,7 +1934,6 @@ tbody tr:hover {
   border-color: rgba(237, 76, 120, 0.25);
 }
 
-/* status dot before chip text (skipped when the chip already has an icon) */
 .chip:not(:has(.bi))::before {
   // content: '';
   width: 6px;
@@ -1982,7 +1943,6 @@ tbody tr:hover {
   flex: none;
 }
 
-/* extra status colours */
 .s-info {
   background: var(--info-soft);
   color: var(--info);
@@ -2006,9 +1966,6 @@ tbody tr:hover {
   border: 1px dashed rgba(113, 134, 157, 0.5);
 }
 
-/* ==========================================================================
-   Tabs (Claim Match Nav Tabs)
-   ========================================================================== */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -2057,9 +2014,6 @@ tbody tr:hover {
   cursor: not-allowed;
 }
 
-/* ==========================================================================
-   Banners / Alerts
-   ========================================================================== */
 .banner {
   display: flex;
   gap: 10px;
@@ -2094,9 +2048,6 @@ tbody tr:hover {
   color: var(--ink);
 }
 
-/* ==========================================================================
-   Modals & Drawers (Claim Match Style)
-   ========================================================================== */
 .overlay {
   position: fixed;
   inset: 0;
@@ -2111,7 +2062,7 @@ tbody tr:hover {
 }
 
 .modal {
-  /* reset Bootstrap's .modal (fixed, top/left 0, height 100%, display none) */
+
   position: relative;
   top: auto;
   left: auto;
@@ -2158,9 +2109,6 @@ tbody tr:hover {
   align-items: center;
 }
 
-/* ==========================================================================
-   Switches, Pills & Option Chips
-   ========================================================================== */
 .switch {
   width: 42px;
   height: 22px;
@@ -2254,7 +2202,6 @@ tbody tr:hover {
   box-shadow: 0 3px 8px rgba(55, 125, 255, 0.25);
 }
 
-/* Key-Value Grids */
 .kv {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -2280,5 +2227,103 @@ tbody tr:hover {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.tbl-wrap td.col-actions,
+.tbl-wrap th.col-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  white-space: nowrap;
+ // background: var(--surface);
+  box-shadow: -8px 0 8px -8px rgba(0, 0, 0, 0.18);
+}
+.tbl-wrap th.col-actions {
+  background: var(--surface2);
+}
+tbody tr:hover td.col-actions {
+  background: var(--surface2);
+}
+
+tr.row-overdue td {
+  background: color-mix(in srgb, var(--err) 7%, var(--surface));
+}
+tr.row-overdue td:first-child {
+  box-shadow: inset 3px 0 0 var(--err);
+}
+
+[data-hs-theme-appearance='dark'] .btn.danger,
+[data-bs-theme='dark'] .btn.danger {
+  --bc: #f87171;
+  --bs: rgba(248, 113, 113, 0.16);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.6);
+}
+[data-hs-theme-appearance='dark'] .btn.danger:hover:not(:disabled),
+[data-bs-theme='dark'] .btn.danger:hover:not(:disabled) {
+  background: #ef4444;
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  .tbl-wrap:has(table.stack-mobile) {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  table.stack-mobile,
+  table.stack-mobile tbody,
+  table.stack-mobile tr,
+  table.stack-mobile td {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  table.stack-mobile thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table.stack-mobile tr {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 12px;
+    padding: 6px 14px;
+  }
+  table.stack-mobile td {
+    border-top: 0;
+    padding: 6px 0;
+    background: transparent;
+    overflow-wrap: anywhere;
+  }
+  table.stack-mobile td:empty {
+    display: none;
+  }
+  table.stack-mobile td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  table.stack-mobile td.col-actions {
+    position: static;
+    box-shadow: none;
+    border-top: 1px solid var(--line);
+    margin-top: 6px;
+    padding-top: 10px;
+    white-space: normal;
+  }
+  table.stack-mobile tbody tr:hover td.col-actions {
+    background: transparent;
   }
 }

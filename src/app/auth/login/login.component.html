@@ -77,7 +77,7 @@
             </div>
           }
 
-          <form class="stack" (ngSubmit)="go()">
+          <form class="stack" (ngSubmit)="go()" novalidate>
             <div>
               <label class="form-label" for="scLoginEmail">Your email</label>
               <div class="input-group-merge" [class.invalid]="err || emailErr">
@@ -100,7 +100,7 @@
 
             <div>
               <label class="form-label" for="scLoginPw">Password</label>
-              <div class="input-group-merge" [class.invalid]="err">
+              <div class="input-group-merge" [class.invalid]="err || pwErr">
                 <span class="input-icon-left"><i class="bi bi-lock"></i></span>
                 <input
                   id="scLoginPw"
@@ -120,11 +120,14 @@
                   <i [class]="showPassword ? 'bi bi-eye' : 'bi bi-eye-slash'"></i>
                 </button>
               </div>
+              @if (pwErr) {
+                <span class="err" role="alert">{{ pwErr }}</span>
+              }
             </div>
 
             <a class="small forgot-link" routerLink="/forgot-password">Forgot password?</a>
 
-            <button class="btn-primary-custom" type="submit" [disabled]="!ready">
+            <button class="btn-primary-custom" type="submit">
               <span>Sign in</span>
               <i class="bi bi-arrow-right submit-arrow"></i>
             </button>
@@ -145,20 +148,6 @@
                 Adjuster
               </button>
             </div>
-            <p class="xs muted demo-mail">
-              Emails the app sends (welcome, reset link) appear in the
-              <a routerLink="/demo-mailbox">demo mailbox</a>.
-            </p>
-          </div>
-
-          <div class="login-card-footer">
-            <p class="small demo-title">
-              Received a link about an accident?
-              <a class="statement-link" routerLink="/party-access">Open your statement</a>
-            </p>
-            <button type="button" class="btn ghost xs" (click)="reset()">
-              <i class="bi bi-arrow-counterclockwise"></i> Reset demo data
-            </button>
           </div>
         </div>
       </div>

@@ -73,10 +73,12 @@
       >Insured email<input type="email" [(ngModel)]="f().insEmail" />
       @if (e()['insEmail']) {
         <span class="err">{{ e()['insEmail'] }}</span>
+      } @else {
+        <span class="hint">Email or mobile is required.</span>
       }
     </label>
     <label class="fld" [class.invalid]="e()['insMobile']"
-      ><span class="req">Insured mobile</span
+      >Insured mobile
       ><input [(ngModel)]="f().insMobile" inputmode="tel" placeholder="04xx xxx xxx" />
       @if (e()['insMobile']) {
         <span class="err">{{ e()['insMobile'] }}</span>
@@ -178,8 +180,13 @@
       }
     </label>
     <label class="fld" [class.invalid]="e()['postcode']"
-      ><span class="req">Postcode</span
-      ><input [(ngModel)]="f().postcode" maxlength="4" inputmode="numeric" />
+      >Postcode<input
+        [(ngModel)]="f().postcode"
+        maxlength="4"
+        inputmode="numeric"
+        readonly
+        placeholder="Select a suburb"
+      />
       @if (e()['postcode']) {
         <span class="err">{{ e()['postcode'] }}</span>
       } @else {

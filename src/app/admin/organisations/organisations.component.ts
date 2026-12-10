@@ -1,5 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { Flash } from '../../core/flash';
 import { Org } from '../../core/models';
@@ -10,6 +11,7 @@ import { RE, isoFromDmy, validPhone } from '../../core/util';
 import { BannerComponent } from '../../shared/banner/banner.component';
 import { ConfirmComponent } from '../../shared/confirm/confirm.component';
 import { DateRangeComponent } from '../../shared/date-range/date-range.component';
+import { PhoneInputDirective } from '../../shared/phone-input.directive';
 
 interface OrgForm {
   name: string;
@@ -39,7 +41,14 @@ const blank = (): OrgForm => ({
 /** The GSA's home page: all insurer organisations, with a side panel to create, view, edit, deactivate and reactivate. */
 @Component({
   selector: 'sc-organisations',
-  imports: [FormsModule, BannerComponent, ConfirmComponent, DateRangeComponent],
+  imports: [
+    FormsModule,
+    BannerComponent,
+    ConfirmComponent,
+    DateRangeComponent,
+    PhoneInputDirective,
+    RouterLink,
+  ],
   templateUrl: './organisations.component.html',
   styleUrl: './organisations.component.scss',
 })
@@ -48,6 +57,27 @@ export class OrganisationsComponent {
   private admin = inject(UserAdmin);
   private auth = inject(Auth);
   readonly flash = inject(Flash);
+  private router = inject(Router);
+  /** `/organisations/:id` opens that organisation's panel, so it can be bookmarked or shared. */
+  readonly id = input<string>();
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => {
+        if (!id) return this.resetPanel();
+        const o = this.store.orgs().find((x) => x.id === id);
+        if (!o) {
+          this.resetPanel();
+          this.router.navigateByUrl('/organisations', { replaceUrl: true });
+        } else if (this.sel()?.id !== id) this.openView(o);
+      });
+    });
+  }
+  initials(name: string) {
+    const w = name.trim().split(/\s+/).filter(Boolean);
+    return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[1][0] : (w[0]?.[1] ?? ''))).toUpperCase();
+  }
 
   // ---------- list ----------
   q = signal('');
@@ -107,7 +137,11 @@ export class OrganisationsComponent {
   readonly sel = signal<Org | null>(null);
   f: OrgForm = blank();
   private orig = '';
-  E: Record<string, string> = {};
+  /** Fields the user has visited, and whether Save was attempted: errors show for these. */
+  private touched = new Set<string>();
+  private tried = false;
+  private liveKey = '';
+  private liveErrs: Record<string, string> = {};
   readonly panelMsg = signal<{ kind: 'ok' | 'err'; text: string } | null>(null);
   readonly discard = signal<'cancel' | 'close' | null>(null);
   readonly confirm = signal<'deactivate' | 'reactivate' | null>(null);
@@ -116,13 +150,35 @@ export class OrganisationsComponent {
   dirty() {
     return JSON.stringify(this.f) !== this.orig;
   }
+  private resetErrors() {
+    this.touched.clear();
+    this.tried = false;
+  }
+  /** Marks a field as visited (on blur, or when it is cleared) so its error can show. */
+  touch(ev: Event, onlyIfEmpty = false) {
+    const el = ev.target as HTMLInputElement | null;
+    if (!el?.name || (onlyIfEmpty && el.value !== '')) return;
+    this.touched.add(el.name);
+  }
+  /** Current validation errors, recomputed only when the form or mode changes. */
+  private errs(): Record<string, string> {
+    const key = this.mode() + JSON.stringify(this.f);
+    if (key !== this.liveKey) {
+      this.liveKey = key;
+      this.liveErrs = this.mode() === 'create' || this.mode() === 'edit' ? this.validate() : {};
+    }
+    return this.liveErrs;
+  }
+  err(k: string): string {
+    return this.tried || this.touched.has(k) ? (this.errs()[k] ?? '') : '';
+  }
   private snapshot() {
     this.orig = JSON.stringify(this.f);
   }
   openCreate() {
     this.f = blank();
     this.snapshot();
-    this.E = {};
+    this.resetErrors();
     this.sel.set(null);
     this.panelMsg.set(null);
     this.mode.set('create');
@@ -130,7 +186,7 @@ export class OrganisationsComponent {
   openView(o: Org) {
     this.sel.set(o);
     this.fillFrom(o);
-    this.E = {};
+    this.resetErrors();
     this.panelMsg.set(null);
     this.mode.set('view');
   }
@@ -153,7 +209,7 @@ export class OrganisationsComponent {
   });
   startEdit() {
     this.fillFrom(this.org()!);
-    this.E = {};
+    this.resetErrors();
     this.mode.set('edit');
   }
   /** Cancel button. */
@@ -175,10 +231,14 @@ export class OrganisationsComponent {
   }
   private backToView() {
     this.fillFrom(this.org()!);
-    this.E = {};
+    this.resetErrors();
     this.mode.set('view');
   }
   closePanel() {
+    this.resetPanel();
+    if (this.id()) this.router.navigateByUrl('/organisations');
+  }
+  private resetPanel() {
     this.mode.set(null);
     this.sel.set(null);
     this.discard.set(null);
@@ -211,18 +271,9 @@ export class OrganisationsComponent {
       this.sync();
     }
   }
-  /** Save is off until mandatory fields are filled (create) or something changed (edit). */
+  /** Create is always clickable (Save shows what's wrong); edit needs a change first. */
   canSave() {
-    const f = this.f;
-    if (this.mode() === 'edit') return this.dirty();
-    return !!(
-      f.name.trim() &&
-      f.code.trim() &&
-      f.last.trim() &&
-      f.email.trim() &&
-      f.dLast.trim() &&
-      f.dEmail.trim()
-    );
+    return this.mode() === 'edit' ? this.dirty() : true;
   }
   validate(): Record<string, string> {
     const f = this.f,
@@ -252,8 +303,8 @@ export class OrganisationsComponent {
     return E;
   }
   save() {
-    this.E = this.validate();
-    if (Object.keys(this.E).length) return;
+    this.tried = true;
+    if (Object.keys(this.validate()).length) return;
     const by = this.auth.user()!,
       f = this.f;
     if (this.mode() === 'create') {

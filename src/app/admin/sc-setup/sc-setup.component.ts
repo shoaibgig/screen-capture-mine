@@ -51,6 +51,19 @@ export class ScSetupComponent {
     });
     this.toast.show('Mode preference saved.');
   }
+  /** Live field errors for the follow-up settings. */
+  daysErr(k: 'ins' | 'tp') {
+    const f = this.fu[k];
+    return f.freq === 'days' && !(Number.isInteger(+f.days) && +f.days >= 1 && +f.days <= 14)
+      ? 'Enter a whole number of days from 1 to 14.'
+      : '';
+  }
+  maxErr(k: 'ins' | 'tp') {
+    const f = this.fu[k];
+    return !(Number.isInteger(+f.max) && +f.max >= 1 && +f.max <= 10)
+      ? 'Enter a whole number from 1 to 10.'
+      : '';
+  }
   saveFu() {
     const bad = this.fuKeys.find((k) => {
       const f = this.fu[k];

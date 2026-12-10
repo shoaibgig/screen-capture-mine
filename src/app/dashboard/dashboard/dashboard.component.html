@@ -42,6 +42,7 @@
         </span>
       </div>
       <strong class="tile-val">{{ t.n }}</strong>
+      <span class="xs muted">{{ t.n === 1 ? 'party' : 'parties' }}</span>
     </button>
   }
 </div>
@@ -161,12 +162,13 @@
       <span class="xs muted">Real-time SceneCapture status tracking across parties</span>
     </div>
     <span class="pill"
-      >Total: <strong class="total-count">{{ rows().length }}</strong></span
+      >Total: <strong class="total-count">{{ rows().length }}</strong>
+      {{ rows().length === 1 ? 'claim' : 'claims' }}</span
     >
   </div>
 
   <div class="tbl-wrap table-in-card">
-    <table class="claims-table">
+    <table class="stack-mobile claims-table">
       <thead>
         <tr>
           <th class="col-select">
@@ -194,7 +196,7 @@
       <tbody>
         @for (c of pageRows(); track c.id) {
           <tr>
-            <td>
+            <td data-label="">
               <input
                 type="checkbox"
                 [attr.aria-label]="'Select ' + c.file"
@@ -202,29 +204,29 @@
                 (change)="toggle(c.id, $any($event.target).checked)"
               />
             </td>
-            <td>
+            <td data-label="File #">
               <a class="mono inline-group0" [routerLink]="['/claims', c.id, 'scenecapture']">{{
                 c.file
               }}</a>
             </td>
-            <td class="mono inline-group1">{{ c.claim }}</td>
-            <td>
+            <td data-label="Claim #" class="mono inline-group1">{{ c.claim }}</td>
+            <td data-label="Group / Brand">
               <div class="inline-group2">{{ c.group }}</div>
               <div class="xs muted">{{ c.brand }}</div>
             </td>
-            <td class="mono inline-group1">{{ c.rego }}</td>
-            <td>{{ c.policy }}</td>
+            <td data-label="Insured rego" class="mono inline-group1">{{ c.rego }}</td>
+            <td data-label="Policy type">{{ c.policy }}</td>
             @if (showAdj()) {
-              <td>{{ c.adj }}</td>
+              <td data-label="Adjuster">{{ c.adj }}</td>
             }
-            <td>
+            <td data-label="Party">
               <div class="ln">
                 @for (p of c.parties; track p.id) {
                   <span class="inline-group3">{{ p.role }}</span>
                 }
               </div>
             </td>
-            <td>
+            <td data-label="Mode">
               <div class="ln">
                 @for (p of c.parties; track p.id) {
                   <span>
@@ -238,7 +240,7 @@
                 }
               </div>
             </td>
-            <td>
+            <td data-label="Diagramming status">
               <div class="ln">
                 @for (p of c.parties; track p.id) {
                   <span
@@ -247,7 +249,7 @@
                 }
               </div>
             </td>
-            <td class="col-actions">
+            <td data-label="Actions" class="col-actions">
               <div class="ln inline-group4">
                 @for (p of c.parties; track p.id; let i = $index) {
                   <span class="row inline-group5">

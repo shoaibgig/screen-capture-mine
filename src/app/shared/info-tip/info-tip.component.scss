@@ -3,12 +3,15 @@
   vertical-align: middle;
   font-weight: 400;
 }
-details.info {
+.info {
   position: relative;
+  display: inline-flex;
 }
-summary {
-  list-style: none;
-  cursor: pointer;
+.trigger {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: default;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -17,15 +20,13 @@ summary {
   justify-content: center;
   color: var(--muted);
 }
-summary::-webkit-details-marker {
-  display: none;
-}
-summary:hover,
-details[open] summary {
+.info:hover .trigger,
+.trigger:focus-visible {
   background: var(--surface2);
   color: var(--text, inherit);
 }
 .tip {
+  display: none;
   position: absolute;
   z-index: 25;
   top: 30px;
@@ -43,7 +44,11 @@ details[open] summary {
   text-transform: none;
   letter-spacing: normal;
 }
-details.r .tip {
+.info:hover .tip,
+.info:focus-within .tip {
+  display: block;
+}
+.info.r .tip {
   left: auto;
   right: 0;
 }

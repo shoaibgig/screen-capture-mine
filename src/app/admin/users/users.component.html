@@ -54,7 +54,10 @@
         <div class="meta-text">
           <span class="meta-label">Users</span>
           <strong>{{ all().length }}</strong>
-          <span class="xs muted">{{ activeCount() }} active · {{ invitedCount() }} invited</span>
+          <span class="xs muted"
+            >{{ activeCount() }} active · {{ invitedCount() }} invited · {{ otherCount() }} other
+            (deactivated, expired or cancelled)</span
+          >
         </div>
       </div>
       <div class="meta-item">
@@ -104,7 +107,18 @@
 @if (!ready()) {
   <div class="card empty mt-2"><p>Choose an organisation to see its users.</p></div>
 } @else {
-  <section class="card filter-bar mt-2">
+  <section class="card filter-bar mt-2" [class.filters-collapsed]="!filtersOpen()">
+    <button
+      type="button"
+      class="btn sm filters-toggle"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      <i class="bi bi-funnel"></i> {{ filtersOpen() ? 'Hide filters' : 'Filters' }}
+      @if (filtering()) {
+        <span class="chip s-in">On</span>
+      }
+    </button>
     <label class="fld search-field">
       Search
       <input
@@ -165,15 +179,12 @@
     </div>
   } @else {
     <div class="tbl-wrap mt-2">
-      <table class="users-table">
+      <table class="stack-mobile users-table">
         <thead>
           <tr>
             <th>Name</th>
             <th>Email</th>
             <th>Role</th>
-            @if (isGsa()) {
-              <th>Organisation</th>
-            }
             <th>Insurer groups</th>
             <th>Status</th>
             <th>Last active</th>
@@ -184,29 +195,26 @@
         <tbody>
           @for (u of rows(); track u.id) {
             <tr>
-              <td>
-                <strong>{{ name(u) }}{{ u.id === auth.userId() ? ' (you)' : '' }}</strong>
+              <td data-label="Name">
+                <strong class="nowrap">{{ name(u) }}{{ u.id === auth.userId() ? ' (you)' : '' }}</strong>
               </td>
-              <td class="small">{{ u.email }}</td>
-              <td>
+              <td data-label="Email" class="small">{{ u.email }}</td>
+              <td data-label="Role">
                 {{ u.role }}
                 @if (u.isDefault) {
                   <span class="chip s-purple default-tag">Default</span>
                 }
               </td>
-              @if (isGsa()) {
-                <td class="small">{{ org()?.name }}</td>
-              }
-              <td class="small">{{ accessText(u) }}</td>
-              <td>
+              <td data-label="Insurer groups" class="small">{{ accessText(u) }}</td>
+              <td data-label="Status">
                 <span class="chip" [class]="'chip ' + chip(eff(u))">{{ eff(u) }}</span>
                 @if (u.emailFailed && eff(u) === 'Invited') {
                   <span class="chip s-err not-delivered">Email not delivered</span>
                 }
               </td>
-              <td class="small muted">{{ u.lastSeen }}</td>
-              <td class="small muted">{{ u.added }}</td>
-              <td class="col-actions">
+              <td data-label="Last active" class="small muted">{{ u.lastSeen }}</td>
+              <td data-label="Date added" class="small muted">{{ u.added }}</td>
+              <td data-label="Action" class="col-actions">
                 <button class="btn sm view" (click)="view(u)">
                   <i class="bi bi-eye"></i> View
                 </button>
@@ -256,7 +264,7 @@
       }
       @if (isGsa() && md === 'add') {
         <p class="small mb-0">
-          <span class="muted">Organisation:</span> <strong>{{ org()?.name }}</strong>
+          <span class="muted">Organisation:&nbsp;</span> <strong>{{ org()?.name }}</strong>
         </p>
       }
 
@@ -340,22 +348,30 @@
           }
         </div>
       } @else if (md !== 'view') {
-        <form id="userform" class="stack" (ngSubmit)="save()" autocomplete="off">
+        <form
+          id="userform"
+          class="stack"
+          (ngSubmit)="save()"
+          (focusout)="touch($event)"
+          (input)="touch($event, true)"
+          autocomplete="off"
+          novalidate
+        >
           @let editing = sel();
           <div class="grid2">
             <label class="fld"
-              >First name<input name="first" [(ngModel)]="f.first" maxlength="200"
+              >First name (optional)<input name="first" [(ngModel)]="f.first" maxlength="200"
             /></label>
-            <label class="fld" [class.invalid]="E['last']">
+            <label class="fld" [class.invalid]="err('last')">
               <span class="req">Last name</span>
               <input name="last" [(ngModel)]="f.last" maxlength="200" />
-              @if (E['last']) {
-                <span class="err">{{ E['last'] }}</span>
+              @if (err('last')) {
+                <span class="err">{{ err('last') }}</span>
               }
             </label>
           </div>
 
-          <label class="fld" [class.invalid]="E['email']">
+          <label class="fld" [class.invalid]="err('email')">
             <span class="req">Email</span>
             <input
               name="email"
@@ -364,8 +380,8 @@
               maxlength="254"
               [readonly]="md === 'edit' && !!editing && !canEditEmail(editing)"
             />
-            @if (E['email']) {
-              <span class="err">{{ E['email'] }}</span>
+            @if (err('email')) {
+              <span class="err">{{ err('email') }}</span>
               @if (hint) {
                 <span class="hint">{{ hint }}</span>
               }
@@ -380,21 +396,22 @@
             }
           </label>
 
-          <label class="fld" [class.invalid]="E['phone']">
+          <label class="fld" [class.invalid]="err('phone')">
             Phone
             <input
               name="phone"
               [(ngModel)]="f.phone"
               maxlength="30"
               inputmode="tel"
+              scPhone
               placeholder="+61 400 000 000"
             />
-            @if (E['phone']) {
-              <span class="err">{{ E['phone'] }}</span>
+            @if (err('phone')) {
+              <span class="err">{{ err('phone') }}</span>
             }
           </label>
 
-          <label class="fld" [class.invalid]="E['role']">
+          <label class="fld" [class.invalid]="err('role')">
             <span class="req">Role</span>
             <select
               name="role"
@@ -406,8 +423,8 @@
               <option>Party Admin</option>
               <option>Adjuster</option>
             </select>
-            @if (E['role']) {
-              <span class="err">{{ E['role'] }}</span>
+            @if (err('role')) {
+              <span class="err">{{ err('role') }}</span>
             } @else if (md === 'edit' && editing && roleLocked(editing)) {
               <span class="hint">{{
                 editing.isDefault
@@ -418,7 +435,7 @@
           </label>
 
           @if (f.role) {
-            <fieldset class="stack form-fieldset" [class.invalid]="E['acc']">
+            <fieldset class="stack form-fieldset" [class.invalid]="err('acc')">
               <legend class="legend">Insurer group access</legend>
               @if (f.role === 'Party Admin') {
                 <p class="small mb-0">
@@ -475,8 +492,8 @@
                   </ul>
                 }
               }
-              @if (E['acc']) {
-                <span class="err" role="alert">{{ E['acc'] }}</span>
+              @if (err('acc')) {
+                <span class="err" role="alert">{{ err('acc') }}</span>
               }
             </fieldset>
           }
@@ -499,7 +516,7 @@
           type="submit"
           form="userform"
           class="btn pri"
-          [disabled]="md === 'add' ? !canSaveAdd() : !dirty()"
+          [disabled]="!canSaveForm()"
         >
           <i class="bi bi-check2-circle"></i> Save
         </button>
@@ -521,7 +538,7 @@
     <div class="panel-body">
       @if (isGsa()) {
         <p class="small mb-0">
-          <span class="muted">Organisation:</span> <strong>{{ org()?.name }}</strong>
+          <span class="muted">Organisation:&nbsp;</span> <strong>{{ org()?.name }}</strong>
         </p>
       }
       <p class="small muted mb-0">
@@ -581,7 +598,7 @@
     <footer class="drawer-footer">
       <button class="btn" (click)="closeBulk()"><i class="bi bi-x-lg"></i> Cancel</button>
       <button class="btn pri" [disabled]="!bulkOk().length" (click)="addBulk()">
-        <i class="bi bi-person-plus"></i> Add {{ bulkOk().length }} users
+        <i class="bi bi-person-plus"></i> {{ bulkOk().length ? 'Add ' + bulkOk().length + (bulkOk().length === 1 ? ' user' : ' users') : 'Add users' }}
       </button>
     </footer>
   </aside>

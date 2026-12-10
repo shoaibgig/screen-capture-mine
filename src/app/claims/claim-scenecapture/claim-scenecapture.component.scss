@@ -44,7 +44,15 @@
 .sign-img {
   width: 160px;
   height: 40px;
-  color: var(--text, #17222d);
+  color: var(--ink-strong);
+}
+/* Drawn signatures are dark ink on a transparent image: keep them on paper so they read in dark mode. */
+img.sign-img {
+  object-fit: contain;
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px 4px;
+  box-sizing: content-box;
 }
 
 @media (max-width: 700px) {

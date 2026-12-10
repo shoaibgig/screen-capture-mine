@@ -277,6 +277,10 @@ export class ClaimSceneCaptureComponent implements OnInit {
         RespondBy: this.crBy ? dmy(this.crBy) : 'as soon as you can',
       });
   }
+  /** A request needs at least one reason ticked or one section flagged. */
+  crHasTarget() {
+    return this.crReasons.length > 0 || this.flagList().length > 0;
+  }
   sendCr() {
     if (this.crNote.trim().length < 10) {
       this.crErr = 'Add a short message (at least 10 characters) so the party knows what to fix.';

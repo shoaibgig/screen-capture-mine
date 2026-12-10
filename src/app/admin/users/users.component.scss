@@ -344,3 +344,22 @@
   justify-content: center;
   white-space: nowrap;
 }
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Phones: the filters fold away behind a button so the list is reachable. */
+.filters-toggle {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  .filters-toggle {
+    display: inline-flex;
+    align-self: flex-start;
+  }
+  .filter-bar.filters-collapsed .filter-field,
+  .filter-bar.filters-collapsed .search-field ~ * {
+    display: none;
+  }
+}

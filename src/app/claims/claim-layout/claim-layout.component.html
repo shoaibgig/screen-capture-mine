@@ -34,7 +34,13 @@
     <a routerLink="files" routerLinkActive="active">
       <i class="bi bi-folder2-open"></i> Files &amp; documents
     </a>
-    <a aria-disabled="true" title="Coming in Phase 2">
+    <a
+      aria-disabled="true"
+      tabindex="-1"
+      class="tab-soon"
+      title="Liability analysis is coming in Phase 2"
+      (click)="$event.preventDefault()"
+    >
       <i class="bi bi-shield-check"></i> Liability analysis
       <span class="chip s-ni phase-chip">Phase 2</span>
     </a>

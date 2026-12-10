@@ -59,18 +59,13 @@ export class DiariesComponent {
   readonly tabs = computed(() => {
     const o = this.base().filter((d) => d.open),
       c = (k: string) => o.filter((d) => this.state(d) === k).length;
-    return this.claimId()
-      ? [
-          { k: 'open' as Tab, label: `Open (${o.length})` },
-          { k: 'done' as Tab, label: `Completed (${this.base().length - o.length})` },
-        ]
-      : [
-          { k: 'open' as Tab, label: `All open (${o.length})` },
-          { k: 'overdue' as Tab, label: `Overdue (${c('Overdue')})` },
-          { k: 'today' as Tab, label: `Due today (${c('Due today')})` },
-          { k: 'upcoming' as Tab, label: `Upcoming (${c('Upcoming')})` },
-          { k: 'done' as Tab, label: `Completed (${this.base().length - o.length})` },
-        ];
+    return [
+      { k: 'open' as Tab, label: `All open (${o.length})` },
+      { k: 'overdue' as Tab, label: `Overdue (${c('Overdue')})` },
+      { k: 'today' as Tab, label: `Due today (${c('Due today')})` },
+      { k: 'upcoming' as Tab, label: `Upcoming (${c('Upcoming')})` },
+      { k: 'done' as Tab, label: `Completed (${this.base().length - o.length})` },
+    ];
   });
   readonly summary = computed(() => {
     const o = this.base().filter((d) => d.open);
@@ -87,8 +82,9 @@ export class DiariesComponent {
       )
       .sort((a, b) => (t === 'done' ? b.due.localeCompare(a.due) : a.due.localeCompare(b.due)));
   }
-  file(id: string) {
-    return this.store.claim(id)?.file || id;
+  /** The claim number (CLM-…), not the file number. */
+  claimNo(id: string) {
+    return this.store.claim(id)?.claim || id;
   }
   owners() {
     return this.store

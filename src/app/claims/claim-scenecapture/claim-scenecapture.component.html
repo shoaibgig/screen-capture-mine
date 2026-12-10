@@ -145,7 +145,10 @@
     </div>
     <p class="xs muted hint-text">
       Re-initiating after a statement is received asks the party for a new version; earlier versions
-      stay on record. “Open party link” opens the party portal in a new tab for this demo.
+      stay on record.
+      @if (c.parties.some((x) => x.status === 'Initiated')) {
+        “Open party link” opens the party portal in a new tab for this demo.
+      }
     </p>
   </section>
 
@@ -167,11 +170,11 @@
             <strong>Version</strong>
             <select
               class="inp table-flat0"
-              [ngModel]="vIdx()"
+              [ngModel]="vi()"
               (ngModelChange)="vIdx.set(+$event); flags.set({})"
             >
               @for (v of p.versions; track v.n; let k = $index) {
-                <option [value]="k">
+                <option [ngValue]="k">
                   Version {{ v.n }}{{ k === p.versions.length - 1 ? ' (latest)' : '' }} ·
                   {{ v.submittedAt }}
                 </option>
@@ -810,11 +813,18 @@
         }
         @if (crErr) {
           <span class="err" role="alert">{{ crErr }}</span>
+        } @else if (!crHasTarget()) {
+          <span class="hint">Tick what needs changing or flag a section to enable Send.</span>
         }
         <div class="row table-flat9">
           <button class="btn" (click)="crOpen.set(false)"><i class="bi bi-x-lg"></i> Cancel</button>
           <button class="btn view" (click)="previewCr()"><i class="bi bi-eye"></i> Preview</button>
-          <button class="btn pri" (click)="sendCr()">
+          <button
+            class="btn pri"
+            (click)="sendCr()"
+            [disabled]="!crHasTarget()"
+            [title]="crHasTarget() ? '' : 'Tick what needs changing or flag a section first'"
+          >
             <i class="bi bi-send"></i> Send request
           </button>
         </div>

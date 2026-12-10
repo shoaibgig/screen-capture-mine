@@ -57,8 +57,8 @@ export class DashboardComponent {
     const all = this.auth.claims().flatMap((c) => c.parties);
     return [
       { k: 'Not initiated', label: 'Not initiated' },
-      { k: 'Initiated', label: 'Initiated · awaiting party' },
-      { k: 'Received', label: 'Received · needs review' },
+      { k: 'Initiated', label: 'Initiated' },
+      { k: 'Received', label: 'Received' },
       { k: 'Completed', label: 'Completed' },
     ].map((t) => ({ ...t, n: all.filter((p) => p.status === t.k).length }));
   });

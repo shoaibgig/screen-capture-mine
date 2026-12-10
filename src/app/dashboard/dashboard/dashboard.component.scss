@@ -200,7 +200,8 @@
 }
 
 .search-field {
-  flex: 2 1 220px;
+  flex: 2 1 280px;
+  min-width: 240px;
 }
 
 .list-title {
@@ -225,10 +226,12 @@
 }
 
 .inline-group0 {
+  white-space: nowrap;
   font-weight: 700;
 }
 
 .inline-group1 {
+  white-space: nowrap;
   font-weight: 600;
 }
 

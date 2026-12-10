@@ -52,13 +52,13 @@
   </div>
 } @else {
   <div class="tbl-wrap mt-2">
-    <table class="org-table">
+    <table class="stack-mobile org-table">
       <thead>
         <tr>
           <th>Organisation name</th>
           <th>Short code</th>
           <th>Status</th>
-          <th>Users</th>
+          <th>Active users</th>
           <th>Main contact</th>
           <th>Date created</th>
         </tr>
@@ -66,20 +66,20 @@
       <tbody>
         @for (o of rows(); track o.id) {
           <tr>
-            <td>
-              <button type="button" class="link-btn" (click)="openView(o)">{{ o.name }}</button>
+            <td data-label="Organisation name">
+              <a class="link-btn" [routerLink]="['/organisations', o.id]">{{ o.name }}</a>
             </td>
-            <td class="mono">{{ o.code }}</td>
-            <td>
+            <td data-label="Short code" class="mono">{{ o.code }}</td>
+            <td data-label="Status">
               <span class="chip" [class]="'chip ' + (o.on ? 's-co' : 's-off')">{{
                 o.on ? 'Active' : 'Deactivated'
               }}</span>
             </td>
-            <td>{{ activeUsers(o) }}</td>
-            <td>
+            <td data-label="Active users">{{ activeUsers(o) }}</td>
+            <td data-label="Main contact">
               {{ contact(o) }}<br /><span class="xs muted">{{ o.email }}</span>
             </td>
-            <td>{{ o.created }}</td>
+            <td data-label="Date created">{{ o.created }}</td>
           </tr>
         }
       </tbody>
@@ -129,12 +129,9 @@
       @if (md === 'view') {
         @if (org(); as o) {
           <div class="profile">
-            <span class="avatar" aria-hidden="true">{{
-              (o.code || o.name).slice(0, 2).toUpperCase()
-            }}</span>
+            <span class="avatar" aria-hidden="true">{{ initials(o.name) }}</span>
             <div class="profile-text">
-              <strong class="profile-name">{{ o.name }}</strong>
-              <span class="profile-email">{{ o.code }}</span>
+              <span class="profile-email mono">{{ o.code }}</span>
               <div class="profile-chips">
                 <span class="chip" [class]="'chip ' + (o.on ? 's-co' : 's-off')">{{
                   o.on ? 'Active' : 'Deactivated'
@@ -198,16 +195,24 @@
           </div>
         }
       } @else {
-        <form id="orgform" class="stack" (ngSubmit)="save()" autocomplete="off">
+        <form
+          id="orgform"
+          class="stack"
+          (ngSubmit)="save()"
+          (focusout)="touch($event)"
+          (input)="touch($event, true)"
+          autocomplete="off"
+          novalidate
+        >
           <h3 class="sec">Details</h3>
-          <label class="fld" [class.invalid]="E['name']">
+          <label class="fld" [class.invalid]="err('name')">
             <span class="req">Organisation name</span>
             <input name="name" [(ngModel)]="f.name" maxlength="200" />
-            @if (E['name']) {
-              <span class="err">{{ E['name'] }}</span>
+            @if (err('name')) {
+              <span class="err">{{ err('name') }}</span>
             }
           </label>
-          <label class="fld" [class.invalid]="E['code']">
+          <label class="fld" [class.invalid]="err('code')">
             <span class="req">Short code</span>
             <input
               name="code"
@@ -216,8 +221,8 @@
               maxlength="10"
               [readonly]="md === 'edit'"
             />
-            @if (E['code']) {
-              <span class="err">{{ E['code'] }}</span>
+            @if (err('code')) {
+              <span class="err">{{ err('code') }}</span>
             } @else {
               <span class="hint">{{
                 md === 'edit'
@@ -230,18 +235,18 @@
           <h3 class="sec">Main contact</h3>
           <div class="grid2">
             <label class="fld">
-              First name
+              First name (optional)
               <input name="first" [(ngModel)]="f.first" (ngModelChange)="sync()" maxlength="200" />
             </label>
-            <label class="fld" [class.invalid]="E['last']">
+            <label class="fld" [class.invalid]="err('last')">
               <span class="req">Last name</span>
               <input name="last" [(ngModel)]="f.last" (ngModelChange)="sync()" maxlength="200" />
-              @if (E['last']) {
-                <span class="err">{{ E['last'] }}</span>
+              @if (err('last')) {
+                <span class="err">{{ err('last') }}</span>
               }
             </label>
           </div>
-          <label class="fld" [class.invalid]="E['email']">
+          <label class="fld" [class.invalid]="err('email')">
             <span class="req">Email</span>
             <input
               name="email"
@@ -250,11 +255,11 @@
               (ngModelChange)="sync()"
               maxlength="254"
             />
-            @if (E['email']) {
-              <span class="err">{{ E['email'] }}</span>
+            @if (err('email')) {
+              <span class="err">{{ err('email') }}</span>
             }
           </label>
-          <label class="fld" [class.invalid]="E['phone']">
+          <label class="fld" [class.invalid]="err('phone')">
             Phone
             <input
               name="phone"
@@ -262,15 +267,20 @@
               maxlength="30"
               placeholder="+61 2 9123 4567"
               inputmode="tel"
+              scPhone
             />
-            @if (E['phone']) {
-              <span class="err">{{ E['phone'] }}</span>
+            @if (err('phone')) {
+              <span class="err">{{ err('phone') }}</span>
             }
           </label>
 
           <h3 class="sec">Default Party Admin</h3>
           @if (md === 'create') {
-            <label class="row small">
+            <label
+              class="row small"
+              [style.opacity]="!f.same && !canSame() ? 0.55 : null"
+              [style.cursor]="!f.same && !canSame() ? 'not-allowed' : null"
+            >
               <input
                 type="checkbox"
                 name="same"
@@ -280,20 +290,25 @@
               />
               Same as main contact
             </label>
+            @if (!f.same && !canSame()) {
+              <span class="hint"
+                >Enter the main contact’s last name and email above to use this.</span
+              >
+            }
             <div class="grid2">
               <label class="fld">
-                First name
+                First name (optional)
                 <input name="dFirst" [(ngModel)]="f.dFirst" [readonly]="f.same" maxlength="200" />
               </label>
-              <label class="fld" [class.invalid]="E['dLast']">
+              <label class="fld" [class.invalid]="err('dLast')">
                 <span class="req">Last name</span>
                 <input name="dLast" [(ngModel)]="f.dLast" [readonly]="f.same" maxlength="200" />
-                @if (E['dLast']) {
-                  <span class="err">{{ E['dLast'] }}</span>
+                @if (err('dLast')) {
+                  <span class="err">{{ err('dLast') }}</span>
                 }
               </label>
             </div>
-            <label class="fld" [class.invalid]="E['dEmail']">
+            <label class="fld" [class.invalid]="err('dEmail')">
               <span class="req">Email</span>
               <input
                 name="dEmail"
@@ -302,8 +317,8 @@
                 [readonly]="f.same"
                 maxlength="254"
               />
-              @if (E['dEmail']) {
-                <span class="err">{{ E['dEmail'] }}</span>
+              @if (err('dEmail')) {
+                <span class="err">{{ err('dEmail') }}</span>
               } @else {
                 <span class="hint">They get a welcome email with a temporary password.</span>
               }
@@ -324,11 +339,11 @@
       @if (md === 'view') {
         @if (org(); as o) {
           @if (o.on) {
-            <button class="btn danger" (click)="deactivate()">
+            <button type="button" class="btn sm ghost deactivate-btn" (click)="deactivate()">
               <i class="bi bi-slash-circle"></i> Deactivate
             </button>
           } @else {
-            <button class="btn ok" (click)="confirm.set('reactivate')">
+            <button type="button" class="btn sm ghost" (click)="confirm.set('reactivate')">
               <i class="bi bi-arrow-counterclockwise"></i> Reactivate
             </button>
           }

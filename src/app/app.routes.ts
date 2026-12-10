@@ -1,5 +1,5 @@
-import { Routes } from '@angular/router';
-import { claimGuard, firstSignInGuard, roleGuard, staffGuard } from './core/auth';
+import { Routes, UrlSegment } from '@angular/router';
+import { claimGuard, firstSignInGuard, loggedOutGuard, roleGuard, staffGuard } from './core/auth';
 
 const partyChildren: Routes = [
   {
@@ -28,6 +28,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
+    canActivate: [loggedOutGuard],
     loadComponent: () => import('./auth/login/login.component').then((m) => m.LoginComponent),
     title: 'Sign in · SceneCapture',
   },
@@ -71,13 +72,17 @@ export const routes: Routes = [
       import('./layout/staff-layout/staff-layout.component').then((m) => m.StaffLayoutComponent),
     children: [
       {
-        path: 'organisations',
+        // "/organisations" and "/organisations/:id" (an organisation's panel) share one page.
+        matcher: (segs) =>
+          segs[0]?.path === 'organisations' && segs.length <= 2
+            ? { consumed: segs, posParams: (segs[1] ? { id: segs[1] } : {}) as Record<string, UrlSegment> }
+            : null,
         canActivate: [roleGuard('GSA')],
         loadComponent: () =>
           import('./admin/organisations/organisations.component').then(
             (m) => m.OrganisationsComponent,
           ),
-        title: 'Organisation dashboard · SceneCapture',
+        title: 'Organisation Dashboard · SceneCapture',
       },
       {
         path: 'dashboard',
@@ -118,7 +123,7 @@ export const routes: Routes = [
               import('./claims/claim-scenecapture/claim-scenecapture.component').then(
                 (m) => m.ClaimSceneCaptureComponent,
               ),
-            title: 'SceneCapture · SceneCapture',
+            title: 'Claim · SceneCapture',
           },
           {
             path: 'diaries',
@@ -143,7 +148,7 @@ export const routes: Routes = [
         canActivate: [roleGuard('GSA')],
         loadComponent: () =>
           import('./admin/lov-setup/lov-setup.component').then((m) => m.LovSetupComponent),
-        title: 'LOV setup · SceneCapture',
+        title: 'LOV Setup · SceneCapture',
       },
       {
         path: 'setup/groups',
@@ -179,7 +184,14 @@ export const routes: Routes = [
           import('./layout/forbidden/forbidden.component').then((m) => m.ForbiddenComponent),
         title: 'No access · SceneCapture',
       },
+      // Unknown URLs: signed-out users go to sign in (staffGuard); signed-in users see "not found".
+      {
+        path: '**',
+        loadComponent: () =>
+          import('./layout/forbidden/forbidden.component').then((m) => m.ForbiddenComponent),
+        data: { notFound: true },
+        title: 'Page not found · SceneCapture',
+      },
     ],
   },
-  { path: '**', redirectTo: 'login' },
 ];

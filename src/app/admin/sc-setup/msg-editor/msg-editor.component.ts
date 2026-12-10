@@ -107,11 +107,15 @@ export class MsgEditorComponent implements OnInit {
         ? [...MERGE, '{ChangeNote}', '{ChangeItems}', '{RespondBy}']
         : MERGE;
   }
+  /** Over 160 characters means 2+ SMS segments, and each segment is billed. */
+  multiSegment() {
+    return this.ch !== 'Email' && this.text.length > 160;
+  }
   counter() {
     const n = this.text.length;
-    return this.ch === 'Email'
-      ? `${n} characters`
-      : `${n} / 160 characters · ${Math.max(1, Math.ceil(n / 153))} segment${n > 160 ? 's' : ''} (merge fields estimated)`;
+    if (this.ch === 'Email') return `${n} characters`;
+    const seg = Math.max(1, Math.ceil(n / (n > 160 ? 153 : 160)));
+    return `${n} / 160 characters · ${seg} segment${seg > 1 ? 's' : ''}${seg > 1 ? ' (each segment is charged)' : ''} (merge fields estimated)`;
   }
   fill(t: string) {
     return (t || '').replace(/\{[A-Za-z]+\}/g, (m) => SAMPLE[m] || m);

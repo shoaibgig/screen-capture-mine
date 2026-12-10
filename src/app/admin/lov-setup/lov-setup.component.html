@@ -1,7 +1,7 @@
 <div class="breadcrumb-trail">
   <span>Setup</span>
   <span>/</span>
-  <span class="page-heading">LOV setup</span>
+  <span class="page-heading">LOV Setup</span>
 </div>
 
 <div class="page-header">
@@ -17,7 +17,11 @@
 <div class="layout mt-2">
   <nav class="card side" aria-label="Value lists">
     <input class="inp" type="search" placeholder="Search lists" [(ngModel)]="q" />
+    @if (noLists()) {
+      <p class="small muted empty-lists">No lists found{{ q ? ' for “' + q + '”' : '' }}.</p>
+    }
     @for (g of ['Claim', 'Party form']; track g) {
+     @if (lists(g).length) {
       <span class="grp">{{ g }}</span>
       @for (l of lists(g); track l.key) {
         <button class="lst" [class.on]="sel() === l.key" (click)="pick(l.key)">
@@ -30,6 +34,7 @@
           <span class="chip s-ni count-chip">{{ active(l) }} active</span>
         </button>
       }
+     }
     }
   </nav>
 
@@ -53,7 +58,7 @@
       }
 
       <div class="tbl-wrap table-flat">
-        <table>
+        <table class="stack-mobile">
           <thead>
             <tr>
               <th class="col-order">Order</th>
@@ -72,7 +77,7 @@
               let last = $last
             ) {
               <tr>
-                <td>
+                <td data-label="Order">
                   <div class="row order-controls">
                     <button
                       class="btn sm"
@@ -92,14 +97,22 @@
                     </button>
                   </div>
                 </td>
-                <td>
+                <td data-label="Value">
                   @if (editing() === i) {
-                    <input
-                      class="inp"
-                      [(ngModel)]="editText"
-                      maxlength="40"
-                      aria-label="Edit value"
-                    />
+                    <label class="fld" [class.invalid]="editErr">
+                      <input
+                        class="inp"
+                        [(ngModel)]="editText"
+                        (ngModelChange)="editErr = ''"
+                        (keydown.enter)="saveEdit(i)"
+                        (keydown.escape)="cancelEdit()"
+                        maxlength="40"
+                        aria-label="Edit value"
+                      />
+                      @if (editErr) {
+                        <span class="err" role="alert">{{ editErr }}</span>
+                      }
+                    </label>
                   } @else {
                     <span
                       class="page-heading0"
@@ -109,7 +122,7 @@
                     >
                   }
                 </td>
-                <td>
+                <td data-label="Status">
                   <div class="row page-heading1">
                     <button
                       class="switch"
@@ -122,16 +135,17 @@
                     <span class="small">{{ v.on ? 'Active' : 'Inactive' }}</span>
                   </div>
                 </td>
-                <td class="small muted">{{ v.use ? v.use + ' records' : 'Not used' }}</td>
-                <td class="page-heading2">
+                <td data-label="In use" class="small muted use-cell">{{ v.use ? v.use + (v.use === 1 ? ' record' : ' records') : 'Not used' }}</td>
+                <td data-label="Actions" class="page-heading2">
                   <div class="row page-heading3">
                     @if (editing() === i) {
                       <button class="btn sm pri" (click)="saveEdit(i)">
                         <i class="bi bi-check-lg"></i> Done
                       </button>
+                      <button class="btn sm" (click)="cancelEdit()">Cancel</button>
                     } @else {
                       <button class="btn sm edit" (click)="startEdit(i)" [disabled]="l.locked">
-                        <i class="bi bi-pencil-square"></i> Edit
+                        <i class="bi bi-pencil"></i> Edit
                       </button>
                     }
                     <button

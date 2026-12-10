@@ -19,11 +19,15 @@ export class LovSetupComponent {
   draft = '';
   err = '';
   editText = '';
+  editErr = '';
   readonly cur = computed(() => this.store.lov().find((l) => l.key === this.sel()));
   lists(g: string) {
     return this.store
       .lov()
       .filter((l) => l.group === g && l.name.toLowerCase().includes(this.q.toLowerCase()));
+  }
+  noLists() {
+    return !this.lists('Claim').length && !this.lists('Party form').length;
   }
   active(l: LovList) {
     return l.values.filter((v) => v.on).length;
@@ -31,6 +35,7 @@ export class LovSetupComponent {
   pick(k: string) {
     this.sel.set(k);
     this.editing.set(null);
+    this.editErr = '';
     this.err = '';
     this.draft = '';
   }
@@ -46,7 +51,7 @@ export class LovSetupComponent {
   }
   sortAz() {
     this.mut((l) => l.values.sort((a, b) => a.label.localeCompare(b.label)));
-    this.toast.show('Sorted A–Z.', 'info', 2000);
+    this.toast.show('Sorted A–Z.', 'info', 2500);
   }
   toggle(i: number) {
     const l = this.cur()!;
@@ -55,22 +60,27 @@ export class LovSetupComponent {
       return;
     }
     this.mut((x) => (x.values[i].on = !x.values[i].on));
-    this.toast.show('Saved.', 'ok', 1500);
+    this.toast.show('Saved.', 'ok', 2500);
   }
   startEdit(i: number) {
     this.editing.set(i);
+    this.editErr = '';
     this.editText = this.cur()!.values[i].label;
+  }
+  cancelEdit() {
+    this.editing.set(null);
+    this.editErr = '';
   }
   saveEdit(i: number) {
     const v = this.editText.trim();
-    if (!v) {
-      this.toast.show('A value can’t be empty.', 'err');
-      return;
-    }
-    if (this.cur()!.values.some((x, k) => k !== i && x.label.toLowerCase() === v.toLowerCase())) {
-      this.toast.show('This value already exists in the list.', 'err');
-      return;
-    }
+    this.editErr = !v
+      ? 'Enter a value.'
+      : v.length > 40
+        ? 'Keep values to 40 characters or fewer.'
+        : this.cur()!.values.some((x, k) => k !== i && x.label.toLowerCase() === v.toLowerCase())
+          ? 'This value already exists in the list.'
+          : '';
+    if (this.editErr) return;
     this.mut((l) => (l.values[i].label = v));
     this.editing.set(null);
     this.toast.show('Value updated.');

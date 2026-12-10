@@ -41,7 +41,7 @@ export class GroupSetupComponent {
       const o: any = b === undefined ? l[g] : l[g].brands[b];
       o.on = !o.on;
     });
-    this.toast.show('Saved.', 'ok', 1500);
+    this.toast.show('Saved.', 'ok', 2500);
   }
   save() {
     const f = this.form()!,

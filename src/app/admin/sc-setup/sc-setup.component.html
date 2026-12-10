@@ -160,6 +160,9 @@
               />
               days</label
             >
+            @if (daysErr(k); as e) {
+              <span class="err" role="alert">{{ e }}</span>
+            }
           </fieldset>
           <label class="row small"
             >Stop after
@@ -175,6 +178,9 @@
               label="stopping follow-ups"
               text="Follow-ups also stop as soon as the party submits or the request is re-initiated."
           /></label>
+          @if (maxErr(k); as e) {
+            <span class="err" role="alert">{{ e }}</span>
+          }
           <label class="row small"
             ><input type="checkbox" [(ngModel)]="f.notifyLast" />Notify the file adjuster when the
             last follow-up goes unanswered</label
@@ -269,12 +275,12 @@
       5. System diaries
       <sc-info
         label="system diaries"
-        text="SceneCapture creates these diaries from its notifications and events. They can’t be edited or deleted, and they close themselves when the task is done (for example, the review diary closes when the statement is approved)."
+        text="SceneCapture creates these diaries from its notifications and events. They can’t be deleted, but you can change when they are due and turn each one on or off. They close themselves when the task is done (for example, the review diary closes when the statement is approved)."
       />
     </h2>
   </div>
   <p class="small muted page-heading0">
-    Created from SceneCapture notifications and events. They can’t be edited or deleted and close
+    Created from SceneCapture notifications and events. They can’t be deleted. You can change when each is due and turn it on or off. They close
     themselves when the task is done.
   </p>
   <div class="tbl-wrap page-heading4">

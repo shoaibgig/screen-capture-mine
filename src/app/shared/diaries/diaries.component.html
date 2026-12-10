@@ -44,7 +44,7 @@
       </thead>
       <tbody>
         @for (x of list(); track x.id) {
-          <tr [style.background]="state(x) === 'Overdue' ? 'var(--err-soft)' : ''">
+          <tr [class.row-overdue]="state(x) === 'Overdue'">
             <td>
               <strong>{{ dmy(x.due) }}</strong><br />
               <span class="chip" [class]="'chip ' + cls(x)">{{ state(x) }}</span>
@@ -67,7 +67,7 @@
             @if (!claimId()) {
               <td>
                 <a class="mono file-link" [routerLink]="['/claims', x.claimId, 'diaries']">{{
-                  file(x.claimId)
+                  claimNo(x.claimId)
                 }}</a>
               </td>
             }
@@ -269,7 +269,7 @@
           <div>
             <span>Claim</span
             ><a class="mono file-link" [routerLink]="['/claims', x.claimId, 'diaries']">{{
-              file(x.claimId)
+              claimNo(x.claimId)
             }}</a>
           </div>
           <div><span>Party</span>{{ x.party }}</div>
@@ -314,7 +314,7 @@
       @if (x.open) {
         @if (x.type === 'Manual') {
           <button class="btn edit" (click)="startEdit(x); view.set(null)">
-            <i class="bi bi-pencil-square"></i> Edit
+            <i class="bi bi-pencil"></i> Edit
           </button>
         }
         <button class="btn pri ok" (click)="startDone(x); view.set(null)">

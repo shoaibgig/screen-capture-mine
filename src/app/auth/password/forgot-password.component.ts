@@ -7,7 +7,7 @@ import { RE } from '../../core/util';
 @Component({
   selector: 'sc-forgot-password',
   imports: [FormsModule, RouterLink],
-  styleUrl: './auth-card.scss',
+  styleUrl: '../login/login.component.scss',
   templateUrl: './forgot-password.component.html',
 })
 export class ForgotPasswordComponent {
@@ -17,6 +17,10 @@ export class ForgotPasswordComponent {
   readonly sent = signal(false);
   send() {
     const e = this.email.trim();
+    if (!e) {
+      this.err.set('Email is required.');
+      return;
+    }
     if (!RE.email.test(e) || e.length > 254) {
       this.err.set(MSG.email);
       return;

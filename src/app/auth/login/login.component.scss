@@ -260,8 +260,10 @@
   box-shadow: 0 0 0 3px rgba(55, 125, 255, 0.12);
 }
 
-.input-group-merge.invalid {
+.input-group-merge.invalid,
+.input-group-merge.invalid:focus-within {
   border-color: #ed4c78;
+  box-shadow: 0 0 0 3px rgba(237, 76, 120, 0.12);
 }
 
 .input-icon-left {
@@ -377,8 +379,23 @@
 }
 
 @media (max-width: 991.98px) {
+  :host {
+    overflow-x: hidden;
+  }
   .login-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  /* Phones: the sign-in form comes first; the marketing panel is a compact strip below it. */
+  .login-form-section {
+    order: -1;
+  }
+  .brand-feature-list {
+    display: none;
+  }
+  .login-brand-header {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
   }
 
   .login-brand-section {

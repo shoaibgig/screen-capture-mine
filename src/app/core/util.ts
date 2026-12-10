@@ -56,9 +56,11 @@ export const SUBURBS: Record<string, [string, string][]> = {
   NT: [['Darwin', '0800']],
 };
 export const INTS = ['Crossroads', 'T-intersection', 'Roundabout'];
-/** Phone: at least 6 digits; digits, spaces, + ( ) - and letters (for extensions). */
+/** Phone: at least 6 digits; only digits, spaces, + ( ) and -. No letters. */
 export const validPhone = (s: string) =>
-  !s || (/^[0-9A-Za-z +()\-]+$/.test(s) && (s.match(/\d/g) || []).length >= 6 && s.length <= 30);
+  !s || (/^[0-9 +()\-]+$/.test(s) && (s.match(/\d/g) || []).length >= 6 && s.length <= 30);
+/** Removes anything a phone number can't contain. */
+export const stripPhone = (s: string) => (s || '').replace(/[^0-9 +()\-]/g, '');
 export const nowDateTime = () => {
   const d = new Date();
   return `${dmy(isoOf(d))} ${d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })} AEDT`;

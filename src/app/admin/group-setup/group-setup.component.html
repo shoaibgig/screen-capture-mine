@@ -13,7 +13,7 @@
 
 <div class="tabs" role="tablist">
   <button role="tab" [attr.aria-selected]="t() === 'ins'" (click)="t.set('ins'); form.set(null)">
-    <i class="bi bi-building"></i> Insured groups ({{ store.groups().ins.length }})
+    <i class="bi bi-building"></i> Insurer groups ({{ store.groups().ins.length }})
   </button>
   <button role="tab" [attr.aria-selected]="t() === 'tp'" (click)="t.set('tp'); form.set(null)">
     <i class="bi bi-shield"></i> Third-party insurers ({{ store.groups().tp.length }})
@@ -22,7 +22,7 @@
 
 <section class="card mt-2">
   <div class="card-header-bar">
-    <h2>{{ t() === 'ins' ? 'Insured groups and brands' : 'Third-party insurers and brands' }}</h2>
+    <h2>{{ t() === 'ins' ? 'Insurer groups and brands' : 'Third-party insurers and brands' }}</h2>
     <button class="btn pri sm pill" (click)="open(-1)">
       <i class="bi bi-plus-lg"></i> Add {{ t() === 'ins' ? 'group' : 'insurer' }}
     </button>
@@ -62,7 +62,7 @@
   }
 
   <div class="tbl-wrap table-flat">
-    <table>
+    <table class="stack-mobile">
       <thead>
         <tr>
           <th>Group / Brand</th>
@@ -77,20 +77,20 @@
       <tbody>
         @for (g of list(); track g.name; let gi = $index) {
           <tr class="form-card">
-            <td>
+            <td data-label="Group / Brand">
               <span class="row page-heading0">
                 <i class="bi bi-folder-fill page-heading1"></i>
                 <strong>{{ g.name }}</strong>
                 <span class="chip s-ni page-heading2">{{
-                  g.system ? 'system' : g.brands.length + ' brands'
+                  g.system ? 'system' : g.brands.length + (g.brands.length === 1 ? ' brand' : ' brands')
                 }}</span>
               </span>
             </td>
             @if (t() === 'ins') {
-              <td></td>
+              <td data-label="Logo"></td>
             }
-            <td class="mono page-heading3">{{ g.code }}</td>
-            <td>
+            <td data-label="Code" class="mono page-heading3">{{ g.code }}</td>
+            <td data-label="Status">
               <div class="row page-heading0">
                 <button
                   class="switch"
@@ -103,14 +103,14 @@
                 <span class="small">{{ g.on ? 'Active' : 'Inactive' }}</span>
               </div>
             </td>
-            <td class="col-actions">
+            <td data-label="Actions" class="col-actions">
               <div class="row page-heading4">
                 @if (!g.system) {
-                  <button class="btn sm" (click)="open(gi)">
-                    <i class="bi bi-plus-lg"></i> Add brand
-                  </button>
                   <button class="btn sm edit" (click)="edit(gi)">
                     <i class="bi bi-pencil"></i> Edit
+                  </button>
+                  <button class="btn sm" (click)="open(gi)">
+                    <i class="bi bi-plus-lg"></i> Add brand
                   </button>
                 }
               </div>
@@ -118,14 +118,14 @@
           </tr>
           @for (b of g.brands; track b.name; let bi = $index) {
             <tr>
-              <td class="page-heading5" [style.text-decoration]="b.on ? '' : 'line-through'">
+              <td data-label="Group / Brand" class="page-heading5" [style.text-decoration]="b.on ? '' : 'line-through'">
                 <i class="bi bi-arrow-return-right xs muted"></i> {{ b.name }}
               </td>
               @if (t() === 'ins') {
-                <td class="small muted">{{ b.logo || 'No logo' }}</td>
+                <td data-label="Logo" class="small muted">{{ b.logo || 'No logo' }}</td>
               }
-              <td class="mono">{{ b.code }}</td>
-              <td>
+              <td data-label="Code" class="mono">{{ b.code }}</td>
+              <td data-label="Status">
                 <div class="row page-heading0">
                   <button
                     class="switch"
@@ -137,10 +137,10 @@
                   <span class="small">{{ b.on ? 'Active' : 'Inactive' }}</span>
                 </div>
               </td>
-              <td class="col-actions">
+              <td data-label="Actions" class="col-actions">
                 <div class="row page-heading4">
                   <button class="btn sm edit" (click)="edit(gi, bi)">
-                    <i class="bi bi-pencil-square"></i> Edit
+                    <i class="bi bi-pencil"></i> Edit
                   </button>
                   @if (t() === 'ins') {
                     <label class="btn sm"

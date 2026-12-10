@@ -187,3 +187,9 @@
   justify-content: center;
   white-space: nowrap;
 }
+
+/* Deactivate is destructive but rarely used: a quiet text button, pushed to the far left. */
+.deactivate-btn {
+  margin-right: auto;
+  color: var(--err-dark, #c0392b);
+}

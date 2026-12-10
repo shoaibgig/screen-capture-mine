@@ -1,5 +1,5 @@
 <div class="tbl-wrap table-flat">
-  <table class="grid-table">
+  <table class="grid-table stack-mobile">
     <thead>
       <tr>
         <th class="col-rec">Recipient</th>
@@ -11,11 +11,11 @@
     <tbody>
       @for (r of recs; track r) {
         <tr>
-          <td>
+          <td data-label="Recipient">
             <strong>{{ r }}</strong>
           </td>
           @for (c of channels; track c) {
-            <td>
+            <td [attr.data-label]="c">
               <button
                 type="button"
                 class="cell"
@@ -52,7 +52,16 @@
     <label class="fld" [class.invalid]="tErr">
       <span class="req">Message</span>
       <textarea class="message-textarea" #ta [(ngModel)]="text"></textarea>
-      <span class="hint">{{ counter() }}</span>
+      <span
+        class="hint"
+        [style.color]="multiSegment() ? 'var(--warn)' : null"
+        [style.font-weight]="multiSegment() ? 600 : null"
+        [attr.role]="multiSegment() ? 'status' : null"
+        >@if (multiSegment()) {
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        }
+        {{ counter() }}</span
+      >
       @if (tErr) {
         <span class="err">{{ tErr }}</span>
       }
