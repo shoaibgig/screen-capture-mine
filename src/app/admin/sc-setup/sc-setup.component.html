@@ -6,330 +6,157 @@
 
 <div class="page-header">
   <div>
-    <h1 class="page-header-title">SceneCapture Setup</h1>
+    <h1 class="page-header-title">SceneCapture setup</h1>
     <p class="page-header-text">
-      Configure message templates, delivery mode priorities, reminders, change requests, and system
-      diaries.
+      Set up the messages that ask parties for their statement, the channels used, and follow-up reminders.
     </p>
   </div>
 </div>
 
-<section class="card mt-2">
-  <div class="card-header-bar">
-    <h2 class="hdr">
-      1. Message templates
-      <sc-info
-        label="message templates"
-        text="One active version per message, recipient and channel. Pick a message type, recipient and channel to edit it. WhatsApp templates must be approved by Meta before they can be sent."
-      />
-    </h2>
+@if (isGsa()) {
+  <div class="card mt-2 org-pick">
+    <label class="fld">
+      Organisation
+      <select [ngModel]="orgId()" (ngModelChange)="pickOrg($event)">
+        <option value="">Choose an organisation</option>
+        @for (o of orgs(); track o.id) {
+          <option [value]="o.id">{{ o.name }}</option>
+        }
+      </select>
+    </label>
   </div>
-  <sc-msg-editor kind="" />
-</section>
+}
 
 <section class="card mt-2">
-  <div class="card-header-bar">
-    <h2 class="hdr">
-      2. Mode preference
-      <sc-info
-        label="mode preference"
-        text="The order of channels tried for each party, used by single and bulk initiation. A channel is skipped when the party has no contact details for it or it has no active template."
-      />
-    </h2>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'msg'" (click)="setTab('msg')">Message templates</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'chan'" (click)="setTab('chan')">Channel preference</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'fu'" (click)="setTab('fu')">Follow-up reminders</button>
   </div>
-  <fieldset class="stack page-heading8">
-    <legend class="page-heading9 hdr">
-      Sending behaviour
-      <sc-info
-        label="sending behaviour"
-        text="First available: stops at the first channel that works. All available: sends on every enabled channel with the same secure link."
-      />
-    </legend>
-    <label class="row small"
-      ><input type="radio" name="beh" value="first" [(ngModel)]="mode.behaviour" />First available
-      channel only</label
-    >
-    <label class="row small"
-      ><input type="radio" name="beh" value="all" [(ngModel)]="mode.behaviour" />All available
-      channels (same secure link on each)</label
-    >
-  </fieldset>
-  <div class="grid2">
-    @for (r of recs; track r) {
-      <div class="card message-field0">
-        <h3>{{ r }}</h3>
-        @for (c of mode.order[r]; track c; let i = $index; let first = $first; let last = $last) {
-          <div class="row">
-            <span class="mono muted message-field1">{{ i + 1 }}</span>
-            <strong class="message-field2">{{ c }}</strong>
-            <button
-              class="btn sm"
-              [disabled]="first"
-              (click)="mv(r, i, -1)"
-              [attr.aria-label]="'Move ' + c + ' up'"
-            >
-              ↑
-            </button>
-            <button
-              class="btn sm"
-              [disabled]="last"
-              (click)="mv(r, i, 1)"
-              [attr.aria-label]="'Move ' + c + ' down'"
-            >
-              ↓
-            </button>
-            <button
-              class="switch"
-              role="switch"
-              [attr.aria-checked]="mode.enabled[r + '|' + c]"
-              [attr.aria-label]="c + ' for ' + r"
-              (click)="mode.enabled[r + '|' + c] = !mode.enabled[r + '|' + c]"
-            ></button>
-          </div>
-        }
+
+  @if (isGsa() && !orgId()) {
+    <div class="empty"><p>Choose an organisation to see its setup.</p></div>
+  } @else {
+  @for (k of [orgId()]; track k) {
+  @switch (tab()) {
+    @case ('msg') {
+      <div class="tab-body">
+        <sc-msg-editor #msgEd kind="" (dirtyChange)="onEdDirty()" />
       </div>
     }
-  </div>
-  <label class="row small"
-    ><input type="checkbox" [(ngModel)]="mode.flagFail" />Flag unreachable parties on the dashboard
-    and notify the file adjuster</label
-  >
-  @if (modeErr) {
-    <span class="err">{{ modeErr }}</span>
-  }
-  <div class="row">
-    <span class="spacer"></span
-    ><button class="btn pri" (click)="saveMode()">
-      <i class="bi bi-check2-circle"></i> Save mode preference
-    </button>
-  </div>
-</section>
 
-<section class="card mt-2">
-  <div class="card-header-bar">
-    <h2 class="hdr">
-      3. Follow-up reminders
-      <sc-info
-        label="follow-up reminders"
-        text="Reminds parties who haven’t submitted yet. Each follow-up goes on the same channel(s) as the first request. Settings can differ for the insured and the third party."
-      />
-    </h2>
-  </div>
-  <div class="grid2">
-    @for (k of fuKeys; track k) {
-      @let f = fu[k];
-      <div class="card message-field0">
-        <div class="row">
-          <h3 class="message-field3">{{ k === 'ins' ? 'Insured' : 'Third party' }}</h3>
-          <span class="small">{{ f.on ? 'On' : 'Off' }}</span>
-          <button
-            class="switch"
-            role="switch"
-            [attr.aria-checked]="f.on"
-            [attr.aria-label]="'Follow-ups for ' + (k === 'ins' ? 'insured' : 'third party')"
-            (click)="f.on = !f.on"
-          ></button>
+    @case ('chan') {
+      <div class="tab-body">
+        <div class="grid2">
+          @for (r of recs; track r) {
+            <div class="card ch-card">
+              <h3 class="ch-title">
+                {{ r }}
+                @if (allOff(r)) {
+                  <span class="amber" tabindex="0" [attr.title]="allOffTip(r)" [attr.aria-label]="allOffTip(r)"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                }
+              </h3>
+              @for (c of mode.order[r]; track c; let i = $index; let first = $first; let last = $last) {
+                <div class="row ch-row" [class.off]="!on(r, c)">
+                  <span class="mono muted w-n">{{ i + 1 }}</span>
+                  <strong class="grow">
+                    {{ c }}
+                    @if (on(r, c) && noTpl(r, c)) {
+                      <span class="amber" tabindex="0" [attr.title]="tplTip(c)" [attr.aria-label]="tplTip(c)"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                    }
+                  </strong>
+                  <button type="button" class="btn sm" [disabled]="first" (click)="mv(r, i, -1)" [attr.aria-label]="'Move ' + c + ' up'">↑</button>
+                  <button type="button" class="btn sm" [disabled]="last" (click)="mv(r, i, 1)" [attr.aria-label]="'Move ' + c + ' down'">↓</button>
+                  <button type="button" class="switch" role="switch" [attr.aria-checked]="on(r, c)" [attr.aria-label]="c + ' for ' + r" (click)="toggle(r, c)"></button>
+                </div>
+              }
+            </div>
+          }
         </div>
-        @if (f.on) {
-          <fieldset class="stack page-heading8">
-            <legend class="small message-field4 hdr">
-              Frequency
-              <sc-info
-                label="frequency"
-                text="Days can be 1 to 14. The first follow-up is sent one interval after the first request."
-              />
-            </legend>
-            <label class="row small"
-              ><input type="radio" [name]="'fq' + k" value="6h" [(ngModel)]="f.freq" />Every 6
-              hours</label
-            >
-            <label class="row small"
-              ><input type="radio" [name]="'fq' + k" value="12h" [(ngModel)]="f.freq" />Every 12
-              hours</label
-            >
-            <label class="row small"
-              ><input type="radio" [name]="'fq' + k" value="days" [(ngModel)]="f.freq" />Every
-              <input
-                class="inp message-field5"
-                type="number"
-                min="1"
-                max="14"
-                [(ngModel)]="f.days"
-                [disabled]="f.freq !== 'days'"
-                aria-label="Days"
-              />
-              days</label
-            >
-            @if (daysErr(k); as e) {
+        <fieldset class="stack beh">
+          <legend class="small"><strong>Sending behaviour</strong> (applies to the insured and third parties)</legend>
+          <label class="row small"><input type="radio" name="beh" value="first" [(ngModel)]="mode.behaviour" />Send on the first available channel only</label>
+          <label class="row small"><input type="radio" name="beh" value="all" [(ngModel)]="mode.behaviour" />Send on all available channels</label>
+        </fieldset>
+        <div class="row">
+          <span class="spacer"></span>
+          <button type="button" class="btn" [disabled]="!modeDirty()" (click)="cancelMode()">Cancel</button>
+          <button type="button" class="btn pri" [disabled]="!modeDirty()" (click)="saveMode()"><i class="bi bi-check2-circle"></i> Save</button>
+        </div>
+      </div>
+    }
+
+    @case ('fu') {
+      <div class="tab-body">
+        <h2 class="sec">Reminder settings</h2>
+        <div class="grid2">
+          @for (k of fuKeys; track k) {
+            @let f = fu[k];
+            <div class="card ch-card">
+              <div class="row">
+                <h3 class="ch-title grow">
+                  {{ k === 'ins' ? 'Insured' : 'Third party' }}
+                  @if (fuTip(k).length) {
+                    <span class="amber" tabindex="0" [attr.title]="fuTip(k).join(' ')" aria-label="Warning"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                  }
+                </h3>
+                <span class="small">{{ f.on ? 'On' : 'Off' }}</span>
+                <button type="button" class="switch" role="switch" [attr.aria-checked]="f.on" [attr.aria-label]="'Reminders for ' + (k === 'ins' ? 'the insured' : 'third parties')" (click)="f.on = !f.on"></button>
+              </div>
+              <fieldset class="stack" [disabled]="!f.on" [class.greyed]="!f.on">
+                <legend class="small">How often</legend>
+                <label class="row small"><input type="radio" [name]="'fq' + k" value="6h" [(ngModel)]="f.freq" />Every 6 hours</label>
+                <label class="row small"><input type="radio" [name]="'fq' + k" value="12h" [(ngModel)]="f.freq" />Every 12 hours</label>
+                <label class="row small"><input type="radio" [name]="'fq' + k" value="days" [(ngModel)]="f.freq" />Every
+                  <input class="inp num" type="number" min="1" max="14" [(ngModel)]="f.days" [disabled]="f.freq !== 'days'" aria-label="Days" /> days</label>
+                @if (showFuErr && daysErr(k); as e) {
+                  <span class="err" role="alert">{{ e }}</span>
+                }
+                <label class="row small">Stop after
+                  <input class="inp num" type="number" min="1" max="10" [(ngModel)]="f.max" aria-label="Number of reminders" /> reminders</label>
+                @if (showFuErr && maxErr(k); as e) {
+                  <span class="err" role="alert">{{ e }}</span>
+                }
+              </fieldset>
+            </div>
+          }
+        </div>
+        <div class="card ch-card">
+          <div class="row">
+            <h3 class="ch-title grow">Quiet hours (all parties)</h3>
+            <span class="small">{{ fu.quiet ? 'On' : 'Off' }}</span>
+            <button type="button" class="switch" role="switch" [attr.aria-checked]="fu.quiet" aria-label="Quiet hours" (click)="fu.quiet = !fu.quiet"></button>
+          </div>
+          <fieldset class="stack" [disabled]="!fu.quiet" [class.greyed]="!fu.quiet">
+            <div class="row">
+              <label class="fld">From <input class="inp" type="time" [(ngModel)]="fu.qFrom" /></label>
+              <label class="fld">To <input class="inp" type="time" [(ngModel)]="fu.qTo" /></label>
+            </div>
+            @if (showFuErr && quietErr(); as e) {
               <span class="err" role="alert">{{ e }}</span>
             }
+            <label class="row small"><input type="radio" name="qd" value="Every day" [(ngModel)]="fu.qDays" />Every day</label>
+            <label class="row small"><input type="radio" name="qd" value="Weekdays only" [(ngModel)]="fu.qDays" />Weekdays only</label>
           </fieldset>
-          <label class="row small"
-            >Stop after
-            <input
-              class="inp message-field5"
-              type="number"
-              min="1"
-              max="10"
-              [(ngModel)]="f.max"
-              aria-label="Maximum follow-ups" />
-            follow-ups
-            <sc-info
-              label="stopping follow-ups"
-              text="Follow-ups also stop as soon as the party submits or the request is re-initiated."
-          /></label>
-          @if (maxErr(k); as e) {
-            <span class="err" role="alert">{{ e }}</span>
-          }
-          <label class="row small"
-            ><input type="checkbox" [(ngModel)]="f.notifyLast" />Notify the file adjuster when the
-            last follow-up goes unanswered</label
-          >
-        } @else {
-          <span class="small muted">No follow-ups are sent.</span>
-        }
-      </div>
-    }
-  </div>
-  <div class="card message-field0">
-    <label class="row small message-field4"
-      ><input type="checkbox" [(ngModel)]="fu.quiet" />Pause follow-ups during quiet hours (all
-      parties, party’s local time)
-      <sc-info
-        label="quiet hours"
-        text="Uses the party’s local time, based on the loss state. Follow-ups due during quiet hours are sent when they end."
-    /></label>
-    @if (fu.quiet) {
-      <div class="row">
-        <label class="fld">From<input type="time" [(ngModel)]="fu.qFrom" /></label>
-        <label class="fld">To<input type="time" [(ngModel)]="fu.qTo" /></label>
-        <label class="fld"
-          >Days<select [(ngModel)]="fu.qDays">
-            <option>Every day</option>
-            <option>Weekdays only</option>
-            <option>Weekends and public holidays</option>
-          </select></label
-        >
-      </div>
-    }
-  </div>
-  @if (fuErr) {
-    <span class="err" role="alert">{{ fuErr }}</span>
-  }
-  <div class="row">
-    <span class="spacer"></span
-    ><button class="btn pri" (click)="saveFu()">
-      <i class="bi bi-check2-circle"></i> Save follow-up settings
-    </button>
-  </div>
-  <div class="fu-messages">
-    <h3 class="hdr">
-      Follow-up messages
-      <sc-info
-        label="follow-up messages"
-        text="One follow-up message per recipient and channel, versioned like the first-request templates."
-      />
-    </h3>
-    <sc-msg-editor kind="FU|" />
-  </div>
-</section>
+        </div>
+        <div class="row">
+          <span class="spacer"></span>
+          <button type="button" class="btn" [disabled]="!fuDirty()" (click)="cancelFu()">Cancel</button>
+          <button type="button" class="btn pri" [disabled]="!fuDirty()" (click)="saveFu()"><i class="bi bi-check2-circle"></i> Save settings</button>
+        </div>
 
-<section class="card mt-2">
-  <div class="row">
-    <h2 class="message-field3 hdr">
-      4. Change requests
-      <sc-info
-        label="change requests"
-        text="Lets adjusters ask a party to update a submitted statement. {ChangeNote} is the adjuster’s message, {ChangeItems} lists the flagged items and {RespondBy} is the due date."
-      />
-    </h2>
-    <span class="small">{{ store.setup().allowCR ? 'On' : 'Off' }}</span>
-    <button
-      class="switch"
-      role="switch"
-      [attr.aria-checked]="store.setup().allowCR"
-      aria-label="Allow adjusters to request changes"
-      (click)="toggleCR()"
-    ></button>
-  </div>
-  <p class="small muted page-heading0">
-    <strong class="message-field6">Allow adjusters to request changes.</strong> When off, adjusters
-    can’t flag sections or send change requests; a received statement can only be approved, or
-    re-initiated so the party submits a new version.
-  </p>
-  @if (store.setup().allowCR) {
-    <h3 class="hdr">
-      Change request messages
-      <sc-info
-        label="change request messages"
-        text="One change request message per recipient and channel, versioned like the first-request templates."
-      />
-    </h3>
-    <sc-msg-editor kind="CR|" />
+        <h2 class="sec">Follow-up messages</h2>
+        <sc-msg-editor #fuEd kind="FU|" (dirtyChange)="onEdDirty()" />
+      </div>
+    }
+  }
+  }
   }
 </section>
 
-<section class="card mt-2">
-  <div class="card-header-bar">
-    <h2 class="hdr">
-      5. System diaries
-      <sc-info
-        label="system diaries"
-        text="SceneCapture creates these diaries from its notifications and events. They can’t be deleted, but you can change when they are due and turn each one on or off. They close themselves when the task is done (for example, the review diary closes when the statement is approved)."
-      />
-    </h2>
-  </div>
-  <p class="small muted page-heading0">
-    Created from SceneCapture notifications and events. They can’t be deleted. You can change when each is due and turn it on or off. They close
-    themselves when the task is done.
-  </p>
-  <div class="tbl-wrap page-heading4">
-    <table>
-      <thead>
-        <tr>
-          <th>Notification or event</th>
-          <th>Create this diary</th>
-          <th>Due in (days)</th>
-          <th>Owner</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (r of rules; track r.key) {
-          <tr>
-            <td>
-              <strong>{{ r.ev }}</strong><br /><span class="xs muted">{{ r.kind }}</span>
-            </td>
-            <td>{{ r.title }}</td>
-            <td>
-              <input
-                class="inp message-field7"
-                type="number"
-                min="1"
-                max="30"
-                [(ngModel)]="r.days"
-                [attr.aria-label]="'Days for ' + r.title"
-              />
-            </td>
-            <td class="small">File adjuster</td>
-            <td>
-              <button
-                class="switch"
-                role="switch"
-                [attr.aria-checked]="r.on"
-                [attr.aria-label]="r.title"
-                (click)="r.on = !r.on"
-              ></button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  <div class="row">
-    <span class="spacer"></span
-    ><button class="btn pri" (click)="saveRules()">
-      <i class="bi bi-check2-circle"></i> Save diary rules
-    </button>
-  </div>
-</section>
+@if (leave()) {
+  <sc-confirm title="Unsaved changes" confirmLabel="Discard changes" cancelLabel="Stay on page" [danger]="true" (confirmed)="discard()" (cancelled)="stay()">{{ discardMsg }}</sc-confirm>
+}
+@if (turnOff(); as t) {
+  <sc-confirm title="Turn off all channels" confirmLabel="Turn off" cancelLabel="Cancel" [danger]="true" (confirmed)="confirmOff()" (cancelled)="turnOff.set(null)">{{ offMsg(t.r) }}</sc-confirm>
+}

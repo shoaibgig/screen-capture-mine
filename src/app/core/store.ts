@@ -5,6 +5,7 @@ import {
   Claim,
   CrOutcome,
   Party,
+  SentMsg,
   Statement,
   Template,
   TplVersion,
@@ -22,10 +23,13 @@ import {
   verFolder,
 } from './seed';
 import { State } from './store-state';
-import { addDays, dmy, nowStamp, todayIso } from './util';
+import { addDays, dmy, nowStamp, smsInfo, todayIso } from './util';
+/** "a", "a and b", "a, b and c" */
+export const list = (a: string[]) =>
+  a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 export type { State };
 
-const KEY = 'scenecapture-demo-v3';
+const KEY = 'scenecapture-demo-v4';
 const fresh = (): State => ({
   orgs: structuredClone(SEED_ORGS),
   audit: [],
@@ -41,12 +45,22 @@ const fresh = (): State => ({
   seq: 232,
   notifyPrefs: { received: true, failed: true, help: true, unanswered: true, daily: false },
 });
-export const CHANNELS: Channel[] = ['SMS', 'WhatsApp', 'Email'];
+export const CHANNELS: Channel[] = ['SMS', 'Email'];
+/** A secure link works for 72 hours from the last message sent to the party. */
+export const LINK_MS = 72 * 3600e3;
 
 /** Single in-memory store for the demo, persisted to localStorage so the party portal and staff app share data across tabs. */
 @Injectable({ providedIn: 'root' })
 export class Store {
-  readonly s = signal<State>(this.load());
+  /** The saved state. `s` is this state seen with the setup of the organisation in `scope`. */
+  private readonly raw = signal<State>(this.load());
+  /** The organisation whose SceneCapture setup is read and written. Empty uses the default setup. */
+  readonly scope = signal('');
+  readonly s = computed<State>(() => {
+    const r = this.raw(),
+      o = this.scope();
+    return o && r.setups?.[o] ? { ...r, setup: r.setups[o] } : r;
+  });
   readonly claims = computed(() => this.s().claims);
   readonly diaries = computed(() => this.s().diaries);
   readonly lov = computed(() => this.s().lov);
@@ -58,9 +72,9 @@ export class Store {
   readonly notices = computed(() => this.s().notices);
 
   constructor() {
-    effect(() => this.save(this.s()));
+    effect(() => this.save(this.raw()));
     window.addEventListener('storage', (e) => {
-      if (e.key === KEY && e.newValue) this.s.set(JSON.parse(e.newValue));
+      if (e.key === KEY && e.newValue) this.raw.set(JSON.parse(e.newValue));
     });
   }
   private save(v: State) {
@@ -80,13 +94,24 @@ export class Store {
     return fresh();
   }
   reset() {
-    this.s.set(fresh());
+    this.raw.set(fresh());
   }
   /** Mutate a deep copy and publish it (saved immediately so other tabs see it). */
   mut(fn: (st: State) => void) {
-    const st = structuredClone(this.s());
+    const st = structuredClone(this.raw()),
+      o = this.scope(),
+      def = st.setup;
+    if (o) {
+      st.setups ??= {};
+      st.setups[o] ??= structuredClone(def);
+      st.setup = st.setups[o];
+    }
     fn(st);
-    this.s.set(st);
+    if (o) {
+      st.setups![o] = st.setup;
+      st.setup = def;
+    }
+    this.raw.set(st);
     this.save(st);
   }
 
@@ -130,8 +155,8 @@ export class Store {
     const org = this.orgs().find((o) => o.id === ctx.claim.orgId);
     if (org && !org.on) return { state: 'inactive', ctx: null };
     const p = ctx.party;
-    if (p.status === 'Received' || p.status === 'Completed') return { state: 'received', ctx };
-    if (p.status === 'Initiated' && p.sentAt && Date.now() - p.sentAt > 24 * 3600e3)
+    if (p.status === 'Submitted' || p.status === 'Approved') return { state: 'received', ctx };
+    if (p.status === 'Sent' && p.sentAt && Date.now() - p.sentAt > LINK_MS)
       return { state: 'expired', ctx };
     return { state: 'ok', ctx };
   }
@@ -176,10 +201,7 @@ export class Store {
     if (ch === 'Email' ? !p.email : !p.mobile)
       return ch === 'Email' ? 'No email on file' : 'No mobile on file';
     const t = this.tpl(prefix + this.recipKey(p) + '|' + ch, st);
-    if (!t?.versions.some((v) => v.status === 'Active'))
-      return t?.versions.some((v) => v.status === 'Pending approval')
-        ? 'Template pending Meta approval'
-        : 'No active template';
+    if (!t?.versions.some((v) => v.status === 'Active')) return 'No active template';
     return '';
   }
   ruleChannels(p: Party, prefix = '', st = this.s()): Channel[] {
@@ -195,16 +217,31 @@ export class Store {
       ? p.ov.filter((ch) => !this.chanStatus(p, ch, prefix, st))
       : this.ruleChannels(p, prefix, st);
   }
+  /** Fills the merge fields (the same 14 in every template). Fields with no value are left blank. */
   fill(text: string, c: Claim, p: Party, extra: Record<string, string> = {}) {
+    const ins = c.parties[0],
+      split = (n: string) => {
+        const w = (n || '').trim().split(/\s+/);
+        return { f: w[0] || '', l: w.slice(1).join(' ') };
+      },
+      pn = split(p.name),
+      inn = split(ins?.name || ''),
+      company = (n: string) => /\b(pty|ltd|limited|fleet|co)\b/i.test(n);
     const map: Record<string, string> = {
-      InsuredFirstName: (p.name || 'there').split(' ')[0],
-      BrandName: c.brand,
+      PartyFirstName: company(p.name) ? p.name : pn.f,
+      PartyLastName: company(p.name) ? '' : pn.l,
+      PartyRego: p.rego,
+      InsuredFirstName: company(ins?.name || '') ? ins?.name || '' : inn.f,
+      InsuredLastName: company(ins?.name || '') ? '' : inn.l,
+      InsuredRego: ins?.rego || c.rego,
       ClaimNumber: c.claim,
       LossDate: c.lossDate,
-      SecureLink: `${location.origin}/p/${p.token}`,
+      LossLocation: [c.suburb, c.state, c.postcode].filter(Boolean).join(', '),
+      BrandName: c.brand,
       AdjusterName: c.adj,
       AdjusterPhone: c.adjPhone,
-      FollowUpNumber: '1',
+      AdjusterEmail: c.adjEmail,
+      SecureLink: `${location.origin}/p/${p.token}`,
       ...extra,
     };
     return (text || '').replace(/\{([A-Za-z]+)\}/g, (m, k) => map[k] ?? m);
@@ -263,66 +300,151 @@ export class Store {
     });
   }
 
-  // ---------- initiation ----------
-  /** Sends (or re-sends) a request. Re-initiating after a submission asks the party for a new version. Returns an error message or ''. */
-  initiate(claimId: string, idx: number): string {
+  // ---------- sending ----------
+  /** Channels that could carry a request: on, with contact details and an active template, in order. */
+  availChannels(p: Party, prefix = '', st = this.s()): Channel[] {
+    const rk = this.recipKey(p);
+    return st.setup.order[rk as 'Insured'].filter(
+      (ch) => st.setup.enabled[rk + '|' + ch] && !this.chanStatus(p, ch, prefix, st),
+    );
+  }
+  /** Why no channel is available for a party, or '' when one is. */
+  noChannelReason(p: Party, st = this.s()): string {
+    if (!p.email && !p.mobile) return 'This party has no mobile or email.';
+    const rk = this.recipKey(p);
+    if (!st.setup.order[rk as 'Insured'].some((ch) => st.setup.enabled[rk + '|' + ch]))
+      return 'All channels are off in Channel preference.';
+    return this.availChannels(p, '', st).length ? '' : 'No active template for this party’s channels.';
+  }
+  /** Demo delivery check: addresses containing "bounce" and numbers ending 000000 can't be delivered. */
+  private deliveryFailure(ch: Channel, p: Party, senderId: string): string {
+    if (ch === 'Email') return /bounce/i.test(p.email) ? 'Email couldn’t be delivered.' : '';
+    if (senderId.toUpperCase() === 'BLOCKED') return 'Sender ID not approved.';
+    return p.mobile.replace(/\D/g, '').endsWith('000000') ? 'SMS couldn’t be delivered.' : '';
+  }
+  /** The message for one channel, filled in from the claim with the active template. */
+  draft(c: Claim, p: Party, ch: Channel, prefix = '', st = this.s()) {
+    const v = this.activeTpl(prefix + this.recipKey(p) + '|' + ch, st);
+    if (!v) return null;
+    return {
+      channel: ch,
+      to: ch === 'Email' ? p.email : p.mobile,
+      from: ch === 'Email' ? `${c.brand} Claims (no-reply)` : v.senderId || 'SceneCapture',
+      subject: ch === 'Email' ? this.fill(v.subject || '', c, p) : undefined,
+      // The real link is never shown to staff: it stays a locked {SecureLink} block.
+      body: this.fill(v.text, c, p, { SecureLink: '{SecureLink}' }),
+      ver: v.n,
+      senderId: v.senderId || '',
+    };
+  }
+  /** Sends (or sends again) a request. Returns an error message or ''. */
+  send(
+    claimId: string,
+    idx: number,
+    o: { edits?: Partial<Record<Channel, { subject?: string; body: string }>>; by?: string } = {},
+  ): { err: string; channels: Channel[] } {
     let err = '';
+    let reached: Channel[] = [];
     this.mut((st) => {
       const c = st.claims.find((x) => x.id === claimId)!;
       const p = c.parties[idx];
-      if (p.status === 'Completed') {
-        err = 'This statement is already approved.';
+      if (p.status === 'Submitted' || p.status === 'Approved') {
+        err = 'This statement is already submitted.';
         return;
       }
-      const chans = this.channels(p, '', st);
-      if (!chans.length) {
-        p.err = p.email || p.mobile ? 'No usable channel' : 'No mobile or email';
-        err = p.err;
-        this.notify(
-          st,
-          `Request to ${p.role} on ${c.file} couldn’t be sent: ${p.err.toLowerCase()}`,
-          c.id,
-          'failed',
-        );
-        this.sysDiary(st, c, p, 'failed');
+      if (!c.adj) {
+        err = 'Allocate an adjuster before sending requests.';
         return;
       }
-      const again = p.status === 'Received';
-      if (p.sentAt) this.rotate(p);
-      p.err = '';
-      p.status = 'Initiated';
-      p.mode = chans.join(' + ');
-      p.lastSent = nowStamp();
+      const avail = this.availChannels(p, '', st);
+      if (!avail.length) {
+        err = this.noChannelReason(p, st) || 'No channel available.';
+        return;
+      }
+      const again = !!p.sentAt;
+      if (again) this.rotate(p);
+      const stamp = `${dmy(todayIso())} ${new Date().toTimeString().slice(0, 5)}`;
+      const first = st.setup.behaviour === 'first';
+      const tried: Channel[] = [],
+        failed: Channel[] = [],
+        entries: SentMsg[] = [];
+      for (const ch of avail) {
+        const d = this.draft(c, p, ch, '', st)!;
+        const ed = o.edits?.[ch];
+        const body = ed?.body ?? d.body;
+        const reason = this.deliveryFailure(ch, p, d.senderId);
+        tried.push(ch);
+        entries.push({
+          at: Date.now(),
+          stamp,
+          type: again ? 'Sent again' : 'Request',
+          channel: ch,
+          to: d.to,
+          from: d.from,
+          subject: ed?.subject ?? d.subject,
+          body,
+          parts: ch === 'SMS' ? smsInfo(body).parts : undefined,
+          ver: d.ver,
+          editedBy: ed ? o.by || 'Staff' : undefined,
+          result: reason || 'Sent',
+          failed: !!reason,
+        });
+        if (reason) failed.push(ch);
+        else reached.push(ch);
+        if (first && !reason) break;
+      }
+      p.history = [...entries.reverse(), ...(p.history || [])];
+      p.lastSent = dmy(todayIso());
       p.sentAt = Date.now();
-      p.reinit = again;
+      p.reinit = false;
       p.cr = null;
+      p.ov = null;
+      if (reached.length) {
+        p.status = 'Sent';
+        p.err = '';
+        p.mode = reached.join(' + ');
+        this.closeSys(st, c, p, ['failed', 'submitted'], again ? 'request sent again' : 'request sent');
+        this.sysDiary(st, c, p, 'sent');
+      } else {
+        p.status = 'Failed';
+        p.mode = tried.join(' + ');
+        p.err = `Couldn’t be delivered by ${list(tried)}.`;
+        this.notify(st, `Request to ${p.role} on ${c.file} couldn’t be delivered`, c.id, 'failed');
+        this.sysDiary(st, c, p, 'failed');
+      }
       c.log.unshift(
-        `${again ? 'Re-initiated' : 'Request sent to'} ${p.role} by ${p.mode}${p.ov ? ' (changed for this request)' : ''} · ${nowStamp()}`,
+        `${again ? 'Request sent again to' : 'Request sent to'} ${p.role} by ${reached.length ? list(reached) : 'no channel (failed)'} · ${nowStamp()}`,
       );
-      this.closeSys(st, c, p, ['failed', 'received'], again ? 're-initiated' : 'request sent');
-      this.sysDiary(st, c, p, 'sent');
     });
-    return err;
+    return { err, channels: reached };
   }
-  addContact(claimId: string, idx: number, mobile: string, email: string) {
+  /** Sends with the active templates and no edits (bulk send, Add contact). */
+  initiate(claimId: string, idx: number): string {
+    return this.send(claimId, idx).err;
+  }
+  /** Allocates (or reallocates) a claim to a user. */
+  allocate(claimId: string, u: { first: string; last: string; email: string; phone: string }, by: string) {
     this.mut((st) => {
-      const p = st.claims.find((x) => x.id === claimId)!.parties[idx];
-      p.mobile = mobile;
-      p.email = email;
-      p.err = '';
+      const c = st.claims.find((x) => x.id === claimId)!;
+      const was = c.adj;
+      c.adj = `${u.first} ${u.last}`.trim();
+      c.adjEmail = u.email;
+      c.adjPhone = u.phone;
+      c.updated = dmy(todayIso());
+      c.updatedBy = by;
+      c.log.unshift(`${was ? 'Reallocated' : 'Allocated'} to ${c.adj} by ${by} · ${nowStamp()}`);
+      st.audit.unshift({ at: nowStamp(), by, text: `${was ? 'Reallocated' : 'Allocated'} claim ${c.file} to ${c.adj}` });
     });
-    return this.initiate(claimId, idx);
   }
-  setOverride(claimId: string, idx: number, chans: Channel[] | null, by: string) {
+  /** Adds a missing mobile or email to a party. Doesn't send anything; the link stops working. */
+  saveContact(claimId: string, idx: number, mobile: string, email: string) {
     this.mut((st) => {
-      const c = st.claims.find((x) => x.id === claimId)!,
-        p = c.parties[idx];
-      p.ov = chans;
-      c.log.unshift(
-        chans
-          ? `${p.role}: channel changed to ${chans.join(' + ')} for this request by ${by}`
-          : `${p.role}: channel reset to the rule by ${by}`,
-      );
+      const c = st.claims.find((x) => x.id === claimId)!;
+      const p = c.parties[idx];
+      if (mobile) p.mobile = mobile;
+      if (email) p.email = email;
+      if (p.status === 'Failed' && p.err.includes('no mobile')) p.err = '';
+      c.log.unshift(`Contact details added for ${p.role} · ${nowStamp()}`);
     });
   }
 
@@ -339,7 +461,7 @@ export class Store {
       }
       this.rotate(p);
       p.cr = cr;
-      p.status = 'Initiated';
+      p.status = 'Sent';
       p.mode = chans.join(' + ');
       p.lastSent = nowStamp();
       p.sentAt = Date.now();
@@ -369,7 +491,7 @@ export class Store {
         stmt.n = n;
         p.versions.push(stmt);
         p.statement = stmt;
-        p.status = 'Received';
+        p.status = 'Submitted';
         p.reinit = false;
         p.ov = null;
         c.updated = dmy(todayIso());
@@ -393,7 +515,7 @@ export class Store {
     this.mut((st) => {
       const c = st.claims.find((x) => x.id === claimId)!;
       const p = c.parties[idx];
-      p.status = 'Completed';
+      p.status = 'Approved';
       c.log.unshift(`${p.role}’s Version ${p.versions.length} approved by ${by} · ${nowStamp()}`);
       this.closeSys(st, c, p, ['received'], 'statement approved');
     });

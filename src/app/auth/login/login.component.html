@@ -127,7 +127,7 @@
 
             <a class="small forgot-link" routerLink="/forgot-password">Forgot password?</a>
 
-            <button class="btn-primary-custom" type="submit">
+            <button class="btn-primary-custom" type="submit" [disabled]="!canSignIn">
               <span>Sign in</span>
               <i class="bi bi-arrow-right submit-arrow"></i>
             </button>

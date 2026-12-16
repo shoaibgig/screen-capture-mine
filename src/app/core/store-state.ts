@@ -21,7 +21,10 @@ export interface State {
   lov: LovList[];
   groups: { ins: InsurerGroup[]; tp: InsurerGroup[] };
   users: User[];
+  /** Default setup, used by organisations that have not saved their own. */
   setup: Setup;
+  /** Setup saved per organisation. */
+  setups?: Record<string, Setup>;
   notices: Notice[];
   seq: number;
   notifyPrefs: Record<string, boolean>;

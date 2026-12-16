@@ -182,13 +182,13 @@
       <table class="stack-mobile users-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Insurer groups</th>
-            <th>Status</th>
-            <th>Last active</th>
-            <th>Date added</th>
+            <th scSort="name" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Name</th>
+            <th scSort="email" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Email</th>
+            <th scSort="role" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Role</th>
+            <th scSort="groups" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Insurer groups</th>
+            <th scSort="status" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Status</th>
+            <th scSort="last" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Last active</th>
+            <th scSort="added" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Date added</th>
             <th class="col-actions">Action</th>
           </tr>
         </thead>
@@ -224,20 +224,8 @@
         </tbody>
       </table>
     </div>
-    @if (pages() > 1) {
-      <div class="row pager mt-2">
-        <span class="small muted"
-          >Page {{ page() }} of {{ pages() }} · {{ filtered().length }} users</span
-        >
-        <span class="spacer"></span>
-        <button class="btn sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
-          <i class="bi bi-chevron-left"></i> Prev
-        </button>
-        <button class="btn sm" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">
-          Next <i class="bi bi-chevron-right"></i>
-        </button>
-      </div>
-    }
+    <sc-pager [page]="page()" [size]="size()" [total]="filtered().length" label="users"
+      (pageChange)="page.set($event)" (sizeChange)="setSize($event)" />
   }
 }
 

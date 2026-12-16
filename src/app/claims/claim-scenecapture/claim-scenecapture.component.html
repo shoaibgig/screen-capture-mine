@@ -22,136 +22,79 @@
   <section class="card mt-2">
     <div class="card-header-bar">
       <h2>Requests</h2>
-      <span class="chip s-in">
-        <i class="bi bi-send"></i> Sending:
-        {{
-          store.setup().behaviour === 'first' ? 'first available channel' : 'all available channels'
-        }}
-      </span>
     </div>
 
     <div class="tbl-wrap table-flat">
       <table class="sections-table">
         <thead>
           <tr>
+            @if (canSend()) {
+              <th class="col-arrow"></th>
+            }
             <th>Party</th>
-            <th>Will be sent by</th>
-            <th>Template</th>
+            <th>Channel</th>
             <th>Status</th>
             <th>Last sent</th>
-            <th class="col-actions">Actions</th>
+            @if (canSend()) {
+              <th class="col-actions">Actions</th>
+            }
           </tr>
         </thead>
         <tbody>
           @for (p of c.parties; track p.id; let i = $index) {
+            @let ch = req.channel(p);
+            @let act = req.action(c, p);
             <tr>
+              @if (canSend()) {
+                <td class="col-arrow">
+                  <button type="button" class="btn ghost sm" (click)="toggleHist(p.id)" [attr.aria-expanded]="openHist() === p.id" aria-label="Request history">
+                    <i class="bi" [class.bi-chevron-down]="openHist() === p.id" [class.bi-chevron-right]="openHist() !== p.id"></i>
+                  </button>
+                </td>
+              }
               <td>
                 <strong>{{ p.role }}</strong><br />
-                <span class="xs muted"
-                  >{{ p.name || 'Name unknown' }} · <span class="mono">{{ p.rego }}</span></span
-                >
+                <span class="xs muted">{{ p.name || 'Name unknown' }} · {{ p.rego || 'No rego' }}</span>
               </td>
               <td>
-                @if (chans(p).length) {
-                  <strong>{{ chans(p).join(' + ') }}</strong>
+                @if (ch.reason) {
+                  {{ ch.text }}
+                  <span class="amber" tabindex="0" [attr.title]="ch.reason" [attr.aria-label]="ch.reason"><i class="bi bi-exclamation-triangle-fill"></i></span>
                 } @else {
-                  <span class="err">None available</span>
-                }
-                <br />
-                <span class="xs muted">{{
-                  p.ov ? 'Changed for this request' : 'Rule: ' + order(p)
-                }}</span>
-                @if (p.status !== 'Completed') {
-                  <div class="row chip-row">
-                    <button class="btn ghost xs edit" (click)="openChange(i)">
-                      <i class="bi bi-arrow-left-right"></i> Change
-                    </button>
-                    @if (p.ov) {
-                      <button
-                        class="btn ghost xs"
-                        (click)="
-                          store.setOverride(c.id, i, null, auth.name());
-                          toast.show(p.role + ' is back to the rule.', 'info')
-                        "
-                      >
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset to rule
-                      </button>
-                    }
-                  </div>
-                }
-              </td>
-              <td class="small">
-                @for (k of chans(p); track k) {
-                  <div>
-                    {{ recip(p) }} – {{ k }} · v{{ store.activeTpl(recip(p) + '|' + k)?.n }}
-                  </div>
-                } @empty {
-                  —
+                  {{ ch.text }}
                 }
               </td>
               <td>
-                <span class="chip" [class]="'chip ' + chip(p)">{{ p.status }}</span>
-                @if (p.cr && !p.cr.done) {
-                  <br /><span class="chip s-rc changes-chip">⚑ Changes requested</span>
-                }
-                @if (p.reinit) {
-                  <br /><span class="chip s-in changes-chip">New version requested</span>
-                }
-                @if (p.err) {
-                  <br /><span class="err"
-                    ><i class="bi bi-exclamation-triangle-fill"></i> {{ p.err }}</span
-                  >
+                <span class="chip" [class]="'chip ' + req.chipCls(p)">{{ p.status }}</span>
+                @if (p.status === 'Failed' && p.err) {
+                  <br /><span class="err small">{{ p.err }}</span>
                 }
               </td>
-              <td class="small">
-                {{ p.lastSent || '—' }}
-                @if (p.mode) {
-                  <br /><span class="xs muted">{{ p.mode }}</span>
-                }
-                @if (followUp(p)) {
-                  <br /><span class="xs muted">{{ followUp(p) }}</span>
-                }
-              </td>
-              <td class="col-actions">
-                <div class="row row-actions">
-                  <button
-                    class="btn sm view"
-                    (click)="preview.set(i)"
-                    [disabled]="!chans(p).length"
-                  >
-                    <i class="bi bi-eye"></i> Preview
-                  </button>
-                  @if (p.status === 'Not initiated') {
-                    <button class="btn sm pri" (click)="send(i)">
-                      <i class="bi bi-send"></i> Initiate
-                    </button>
+              <td class="small">{{ p.lastSent || '–' }}</td>
+              @if (canSend()) {
+                <td class="col-actions">
+                  @if (act.kind !== 'none') {
+                    <span [attr.title]="act.tip || null">
+                      <button type="button" class="btn sm" [class.pri]="act.kind === 'send'" [disabled]="act.disabled" (click)="doAction(act.kind, i)">
+                        {{ act.label }}
+                      </button>
+                    </span>
                   }
-                  @if (p.status === 'Initiated' || p.status === 'Received') {
-                    <button class="btn sm" (click)="reinit.set(i)">
-                      <i class="bi bi-arrow-repeat"></i> Re-initiate
-                    </button>
-                  }
-                  @if (p.status === 'Initiated') {
-                    <a class="btn sm" [routerLink]="['/party', p.token]" target="_blank">
-                      <i class="bi bi-box-arrow-up-right"></i> Open party link
-                    </a>
-                  }
-                </div>
-              </td>
+                </td>
+              }
             </tr>
+            @if (canSend() && openHist() === p.id) {
+              <tr class="hist-row">
+                <td [attr.colspan]="6"><sc-request-history [party]="p" /></td>
+              </tr>
+            }
           }
         </tbody>
       </table>
     </div>
-    <p class="xs muted hint-text">
-      Re-initiating after a statement is received asks the party for a new version; earlier versions
-      stay on record.
-      @if (c.parties.some((x) => x.status === 'Initiated')) {
-        “Open party link” opens the party portal in a new tab for this demo.
-      }
-    </p>
   </section>
 
+  @if (auth.can('Review statements')) {
   <section class="card mt-2">
     <div class="card-header-bar"><h2>Submissions</h2></div>
     <div class="tabs" role="tablist">
@@ -502,10 +445,10 @@
           </div>
         </div>
 
-        @if (p.status === 'Received' && latest()) {
+        @if (p.status === 'Submitted' && latest()) {
           <div class="row table-flat5">
             <span class="small muted table-flat1"
-              >Approve to mark {{ p.role }} Completed{{
+              >Approve to mark {{ p.role }} Approved{{
                 store.setup().allowCR ? ', or flag sections and request changes' : ''
               }}.</span
             >
@@ -519,7 +462,7 @@
             </button>
           </div>
         }
-        @if (p.status === 'Completed') {
+        @if (p.status === 'Approved') {
           <div class="banner ok small">
             <i class="bi bi-check-circle-fill table-flat4"></i> Version
             {{ p.versions.length }} approved. The PDF is in Files &amp; documents › SceneCapture ›
@@ -538,7 +481,7 @@
           <h3>No submission from {{ p.role }} yet</h3>
           <p class="small hint-text">
             {{
-              p.status === 'Not initiated'
+              p.status === 'Not sent'
                 ? 'Send a request from the Requests table.'
                 : 'Waiting for the party to submit.'
             }}
@@ -547,40 +490,8 @@
       }
     }
   </section>
-
-  @if (preview() !== null) {
-    @let p = c.parties[preview()!];
-    <div class="overlay" (click)="preview.set(null)">
-      <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-        <div class="card-header-bar">
-          <h2>Preview · {{ p.role }}</h2>
-          <button type="button" class="btn icon-btn" (click)="preview.set(null)" aria-label="Close">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        @for (k of chans(p); track k) {
-          @let t = store.activeTpl(recip(p) + '|' + k);
-          <div class="stack table-flat8">
-            <strong class="small">{{ k }} to {{ k === 'Email' ? p.email : p.mobile }}</strong>
-            @if (t?.subject) {
-              <span class="small"
-                ><strong>Subject:</strong> {{ store.fill(t!.subject!, c, p) }}</span
-              >
-            }
-            <div class="bubble">{{ store.fill(t?.text || '', c, p) }}</div>
-          </div>
-        }
-        <div class="row table-flat9">
-          <button class="btn" (click)="preview.set(null)"><i class="bi bi-x-lg"></i> Close</button>
-          @if (p.status === 'Not initiated') {
-            <button class="btn pri" (click)="send(preview()!); preview.set(null)">
-              <i class="bi bi-send"></i> Initiate
-            </button>
-          }
-        </div>
-      </div>
-    </div>
   }
+
 
   @if (evPreview(); as ev) {
     <div class="overlay" (click)="evPreview.set(null)">
@@ -641,82 +552,7 @@
     </div>
   }
 
-  @if (changing(); as ch) {
-    @let p = c.parties[ch.i];
-    <div class="overlay" (click)="changing.set(null)">
-      <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-        <div class="card-header-bar">
-          <h2>Send this request to {{ p.role }} by</h2>
-          <button
-            type="button"
-            class="btn icon-btn"
-            (click)="changing.set(null)"
-            aria-label="Close"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        <p class="small muted hint-text">
-          Applies to this request and its follow-ups only. The admin’s rule doesn’t change, and the
-          change is logged.
-        </p>
-        @for (k of allCh; track k) {
-          @let why = store.chanStatus(p, k);
-          <label class="row small" [class.muted]="why">
-            <input
-              [type]="multi() ? 'checkbox' : 'radio'"
-              name="chg"
-              [checked]="ch.sel.includes(k)"
-              [disabled]="!!why"
-              (change)="pickCh(k)"
-            />
-            {{ k }}
-            @if (why) {
-              <span class="xs"> · {{ why }}</span>
-            }
-          </label>
-        }
-        @if (chErr) {
-          <span class="err" role="alert">Select at least one channel.</span>
-        }
-        <div class="row table-flat9">
-          <button class="btn" (click)="changing.set(null)">
-            <i class="bi bi-x-lg"></i> Cancel
-          </button>
-          <button class="btn pri" (click)="applyCh()">
-            Use {{ multi() ? 'these channels' : 'this channel' }}
-          </button>
-        </div>
-      </div>
-    </div>
-  }
 
-  @if (reinit() !== null) {
-    @let p = c.parties[reinit()!];
-    <div class="overlay" (click)="reinit.set(null)">
-      <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-        <div class="card-header-bar">
-          <h2>Re-initiate {{ p.role }}?</h2>
-          <button type="button" class="btn icon-btn" (click)="reinit.set(null)" aria-label="Close">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        <p class="small hint-text">
-          {{
-            p.status === 'Received'
-              ? 'The party gets a new link and submits a new version. Their earlier versions stay on record.'
-              : 'The party gets the request again on ' + chans(p).join(' + ') + '.'
-          }}
-        </p>
-        <div class="row table-flat9">
-          <button class="btn" (click)="reinit.set(null)"><i class="bi bi-x-lg"></i> Cancel</button>
-          <button class="btn pri" (click)="send(reinit()!); reinit.set(null)">
-            <i class="bi bi-arrow-repeat"></i> Re-initiate
-          </button>
-        </div>
-      </div>
-    </div>
-  }
 
   @if (approving()) {
     <div class="overlay" (click)="approving.set(false)">
@@ -733,7 +569,7 @@
           </button>
         </div>
         <p class="small hint-text">
-          It becomes Completed and can’t be changed. Its review diary closes automatically.
+          It becomes Approved and can’t be changed. Its review diary closes automatically.
         </p>
         <div class="row table-flat9">
           <button class="btn" (click)="approving.set(false)">
@@ -830,5 +666,13 @@
         </div>
       </div>
     </div>
+  }
+
+  @if (dlg(); as d) {
+    @if (d.kind === 'add') {
+      <sc-add-contact [claimId]="c.id" [idx]="d.i" (closed)="dlg.set(null)" />
+    } @else {
+      <sc-send-dialog [claimId]="c.id" [idx]="d.i" [again]="d.kind === 'again'" (closed)="dlg.set(null)" />
+    }
   }
 }

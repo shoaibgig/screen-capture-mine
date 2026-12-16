@@ -1,8 +1,13 @@
+import { FormsModule } from '@angular/forms';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Auth } from '../../core/auth';
+import { Flash } from '../../core/flash';
+import { ConfirmComponent } from '../../shared/confirm/confirm.component';
+import { fullName } from '../../core/users';
 import { Store } from '../../core/store';
 import { Toast } from '../../core/toast';
-import { cleanPhone, dmy, todayIso } from '../../core/util';
+import { cleanPhone, dmy, nowStamp, todayIso } from '../../core/util';
 import {
   ClaimForm,
   ClaimFormComponent,
@@ -12,7 +17,7 @@ import {
 
 @Component({
   selector: 'sc-claim-details',
-  imports: [ClaimFormComponent],
+  imports: [ClaimFormComponent, ConfirmComponent, FormsModule],
   templateUrl: './claim-details.component.html',
   styleUrl: './claim-details.component.scss',
 })
@@ -20,7 +25,53 @@ export class ClaimDetailsComponent {
   id = input.required<string>();
   private store = inject(Store);
   private toast = inject(Toast);
-  private auth = inject(Auth);
+  readonly auth = inject(Auth);
+  private flash = inject(Flash);
+  private router = inject(Router);
+  /** Allocate / reallocate pop-up. */
+  readonly alloc = signal(false);
+  allocEmail = '';
+  readonly allocOpts = computed(() => {
+    const c = this.c();
+    return c ? this.auth.eligibleAdjusters(c.group, c.brand) : [];
+  });
+  /** Which allocation action this user may take on this claim, by permission. */
+  readonly allocAction = computed<'' | 'Allocate' | 'Reallocate' | 'Allocate to me'>(() => {
+    const c = this.c();
+    if (!c) return '';
+    if (c.adj) return this.auth.can('Reallocate claim') ? 'Reallocate' : '';
+    if (this.auth.can('Allocate claim')) return 'Allocate';
+    return this.auth.can('Allocate to self') ? 'Allocate to me' : '';
+  });
+  openAlloc() {
+    const u = this.auth.user();
+    this.allocEmail = this.allocAction() === 'Allocate to me' ? (u?.email ?? '') : '';
+    if (this.allocAction() === 'Allocate to me') return this.doAlloc();
+    this.alloc.set(true);
+  }
+  doAlloc() {
+    const c = this.c()!;
+    const u = this.allocOpts().find((x) => x.email === this.allocEmail);
+    if (!u) return;
+    const by = this.auth.name(),
+      to = fullName(u);
+    this.store.mut((st) => {
+      const x = st.claims.find((q) => q.id === c.id)!;
+      x.log.unshift(`${c.adj ? 'Reallocated to ' : 'Allocated to '}${to} by ${by} · ${dmy(todayIso())}`);
+      x.adj = to;
+      x.adjEmail = u.email;
+      x.adjPhone = u.phone || '1300 000 000';
+      x.updated = dmy(todayIso());
+      x.updatedBy = by;
+      st.audit.unshift({ at: nowStamp(), by, text: `Claim ${x.claim} allocated to ${to}` });
+    });
+    this.alloc.set(false);
+    const updated = this.store.claim(c.id)!;
+    if (!this.auth.canSee(updated)) {
+      this.flash.show(`Claim allocated to ${to}. You no longer have access to it.`);
+      this.router.navigateByUrl('/dashboard');
+    } else this.flash.show(`Claim allocated to ${to}.`);
+  }
   readonly c = computed(() => this.store.claim(this.id()));
   readonly editing = signal(false);
   readonly errors = signal<Record<string, string>>({});
@@ -76,7 +127,7 @@ export class ClaimDetailsComponent {
             ...structuredClone(x.parties[0]),
             id: 'p' + Date.now() + k,
             role: 'Third party ' + (k + 1),
-            status: 'Not initiated',
+            status: 'Not sent',
             statement: null,
             versions: [],
             ov: null,
@@ -114,6 +165,7 @@ export class ClaimDetailsComponent {
         x.parties = x.parties.slice(0, keep);
       }
       x.updated = dmy(todayIso());
+      x.updatedBy = this.auth.name();
       if (n)
         x.log.unshift(`${n} change${n > 1 ? 's' : ''} by ${this.auth.name()} · ${dmy(todayIso())}`);
     });

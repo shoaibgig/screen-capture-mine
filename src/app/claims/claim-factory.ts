@@ -16,7 +16,7 @@ const party = (o: Partial<Party>): Party => ({
   adjName: '',
   adjEmail: '',
   adjPhone: '',
-  status: 'Not initiated',
+  status: 'Not sent',
   mode: '',
   lastSent: '',
   sentAt: 0,
@@ -30,8 +30,13 @@ const party = (o: Partial<Party>): Party => ({
 });
 /** Builds a new claim from the claim form; File # comes from the running sequence. */
 export function newClaim(st: State, f: ClaimForm, by: string, orgId: string): Claim {
-  const id = 'c' + st.seq,
-    file = 'SC-000' + st.seq;
+  const id = 'c' + st.seq;
+  // File number: the organisation's short code, a hyphen and its own next 6-digit number.
+  const code = (st.orgs.find((o) => o.id === orgId)?.code || 'SC').toUpperCase();
+  const used = st.claims
+    .filter((c) => c.orgId === orgId && c.file.startsWith(code + '-'))
+    .map((c) => parseInt(c.file.slice(code.length + 1), 10) || 0);
+  const file = code + '-' + String(Math.max(0, ...used) + 1).padStart(6, '0');
   st.seq++;
   const parties: Party[] = [
     party({
@@ -61,7 +66,7 @@ export function newClaim(st: State, f: ClaimForm, by: string, orgId: string): Cl
     id,
     orgId,
     file,
-    claim: f.claim.toUpperCase(),
+    claim: f.claim.trim(),
     group: f.group,
     brand: f.brand,
     rego: f.insRego.toUpperCase(),
@@ -77,6 +82,9 @@ export function newClaim(st: State, f: ClaimForm, by: string, orgId: string): Cl
     parties,
     created: dmy(todayIso()),
     updated: dmy(todayIso()),
+    referral: f.referral || todayIso(),
+    createdBy: by,
+    updatedBy: by,
     log: [
       `Claim created by ${by} · ${dmy(todayIso())}`,
       ...(f.adj ? [`Assigned to ${f.adj} by ${by} · ${dmy(todayIso())}`] : []),

@@ -1,0 +1,77 @@
+<div class="overlay" (click)="cancel()">
+  <div class="modal send-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="card-header-bar">
+      <h2 class="t">{{ title() }}</h2>
+      <button type="button" class="btn icon-btn" (click)="cancel()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="body">
+      @for (s of sections(); track s.ch) {
+        <section class="sec" [class.editing]="s.editing">
+          <div class="row head">
+            <strong>Send by: {{ s.ch }}</strong>
+            @if (s.editing) {
+              <span class="chip s-rc">Editing</span>
+            }
+            <span class="spacer"></span>
+            @if (canEdit()) {
+              @if (!s.editing) {
+                <button type="button" class="btn sm" (click)="edit(s)"><i class="bi bi-pencil"></i> Edit</button>
+              } @else {
+                <button type="button" class="btn sm" (click)="reset(s)"><i class="bi bi-arrow-counterclockwise"></i> Reset to template</button>
+              }
+            }
+          </div>
+          <dl class="kv2">
+            <dt>To</dt><dd>{{ s.to }}</dd>
+            <dt>From</dt><dd>{{ s.from }}</dd>
+          </dl>
+          @if (s.ch === 'Email') {
+            @if (s.editing) {
+              <label class="stack">
+                <span class="small">Subject</span>
+                <input class="inp" maxlength="200" [(ngModel)]="s.subject" />
+              </label>
+            } @else {
+              <div><span class="small muted">Subject</span><div><strong>{{ s.subject }}</strong></div></div>
+            }
+            @if (s.err) {
+              <span class="err" role="alert">{{ s.err }}</span>
+            }
+          }
+          @if (s.editing) {
+            <textarea #ta class="inp msg" rows="7" [value]="s.body" (input)="onBody(s, ta.value, ta)"></textarea>
+            <span class="small muted">The secure link is locked: you can move it but not delete or change it.</span>
+            @if (s.ch === 'SMS') {
+              <span class="small muted">{{ sms(s).chars }} / {{ sms(s).limit }} characters · {{ sms(s).parts }} SMS</span>
+            }
+          } @else {
+            <div class="msg-view">
+              @for (part of parts(s.body); track $index; let last = $last) {
+                {{ part }}
+                @if (!last) {
+                  <span class="lock"><i class="bi bi-lock-fill"></i> Secure link</span>
+                }
+              }
+            </div>
+          }
+        </section>
+      }
+      @for (n of notes(); track n) {
+        <p class="small muted note">{{ n }}</p>
+      }
+    </div>
+
+    <div class="row actions">
+      @if (editedNote(); as n) {
+        <span class="small muted">{{ n }}</span>
+      }
+      <span class="spacer"></span>
+      <button type="button" class="btn" (click)="cancel()">Cancel</button>
+      <button type="button" class="btn pri" (click)="send()"><i class="bi bi-send"></i> Send</button>
+    </div>
+  </div>
+</div>
+@if (discard()) {
+  <sc-confirm title="Unsaved changes" confirmLabel="Discard changes" cancelLabel="Stay on page" [danger]="true" (confirmed)="closed.emit()" (cancelled)="discard.set(false)">{{ discardMsg }}</sc-confirm>
+}

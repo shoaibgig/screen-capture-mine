@@ -54,7 +54,7 @@ export class PartyFormComponent implements OnInit {
   ngOnInit() {
     const x = this.ctx();
     if (!x) return;
-    if (x.party.status === 'Received' || x.party.status === 'Completed') {
+    if (x.party.status === 'Submitted' || x.party.status === 'Approved') {
       this.router.navigate(['/party', this.token()]);
       return;
     }

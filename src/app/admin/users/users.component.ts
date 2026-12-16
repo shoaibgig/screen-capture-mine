@@ -65,9 +65,11 @@ const statusChip = (s: UserStatus) =>
   })[s];
 
 /** User management: list, filters, side panel (add, view, edit and the actions), Default Party Admin, bulk add and export. */
+import { PagerComponent } from '../../shared/pager/pager.component';
+import { SortThComponent } from '../../shared/sort-th/sort-th.component';
 @Component({
   selector: 'sc-users',
-  imports: [
+  imports: [PagerComponent, SortThComponent, 
     FormsModule,
     BannerComponent,
     ConfirmComponent,
@@ -119,7 +121,21 @@ export class UsersComponent {
   to = signal('');
   readonly filtersOpen = signal(false);
   readonly page = signal(1);
-  readonly size = 25;
+  readonly size = signal(25);
+  readonly sort = signal('name');
+  readonly asc = signal(true);
+  toggleSort(k: string) {
+    if (this.sort() === k) this.asc.update((a) => !a);
+    else {
+      this.sort.set(k);
+      this.asc.set(true);
+    }
+    this.page.set(1);
+  }
+  setSize(n: number) {
+    this.size.set(n);
+    this.page.set(1);
+  }
   readonly groupOptions = computed(() =>
     this.store
       .groups()
@@ -175,15 +191,28 @@ export class UsersComponent {
         }
         return true;
       })
-      .sort((a, b) => this.sortName(a).localeCompare(this.sortName(b)));
+      .sort((a, b) => {
+        const k = this.sort(),
+          dir = this.asc() ? 1 : -1;
+        const v = (u: User): string =>
+          k === 'email' ? u.email.toLowerCase()
+          : k === 'role' ? u.role
+          : k === 'groups' ? this.accessText(u).toLowerCase()
+          : k === 'status' ? effStatus(u)
+          : k === 'last' ? (u.lastSeen === 'Never' ? '' : isoFromDmy(u.lastSeen))
+          : k === 'added' ? isoFromDmy(u.added)
+          : this.sortName(u);
+        const x = v(a), y = v(b);
+        return (x < y ? -dir : x > y ? dir : 0) || this.sortName(a).localeCompare(this.sortName(b));
+      });
   });
   private sortName(u: User) {
     return `${u.first} ${u.last}`.trim().toLowerCase();
   }
-  readonly pages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.size)));
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.size())));
   readonly rows = computed(() => {
     const p = Math.min(this.page(), this.pages());
-    return this.filtered().slice((p - 1) * this.size, p * this.size);
+    return this.filtered().slice((p - 1) * this.size(), p * this.size());
   });
   readonly filtering = computed(
     () =>

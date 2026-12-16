@@ -420,28 +420,48 @@ const V = (text: string, subject?: string, extra: any[] = []) => [
   {
     n: extra.length + 1,
     status: 'Active' as const,
+    used: true,
     text,
     subject,
     by: 'Sam Patel',
     at: '12/10/2026',
   },
 ];
-export const SEED_SETUP: Setup = {
-  order: { Insured: ['SMS', 'WhatsApp', 'Email'], 'Third party': ['SMS', 'Email', 'WhatsApp'] },
+/** A new organisation starts with no templates, all channels off and reminders off. */
+export const blankSetup = (): Setup => ({
+  order: { Insured: ['SMS', 'Email'], 'Third party': ['SMS', 'Email'] },
   enabled: {
-    'Insured|SMS': true,
-    'Insured|WhatsApp': true,
-    'Insured|Email': true,
-    'Third party|SMS': true,
-    'Third party|Email': true,
-    'Third party|WhatsApp': false,
+    'Insured|SMS': false,
+    'Insured|Email': false,
+    'Third party|SMS': false,
+    'Third party|Email': false,
   },
-  flagFail: true,
   behaviour: 'first',
   allowCR: true,
   followup: {
-    ins: { on: true, freq: 'days', days: 2, max: 3, notifyLast: true },
-    tp: { on: true, freq: 'days', days: 2, max: 1, notifyLast: true },
+    ins: { on: false, freq: 'days', days: 1, max: 2 },
+    tp: { on: false, freq: 'days', days: 1, max: 2 },
+    quiet: true,
+    qFrom: '20:00',
+    qTo: '08:00',
+    qDays: 'Every day',
+  },
+  templates: [],
+  diaryRules: structuredClone(SEED_SETUP.diaryRules),
+});
+export const SEED_SETUP: Setup = {
+  order: { Insured: ['SMS', 'Email'], 'Third party': ['SMS', 'Email'] },
+  enabled: {
+    'Insured|SMS': true,
+    'Insured|Email': true,
+    'Third party|SMS': true,
+    'Third party|Email': true,
+  },
+  behaviour: 'first',
+  allowCR: true,
+  followup: {
+    ins: { on: true, freq: 'days', days: 2, max: 3 },
+    tp: { on: true, freq: 'days', days: 2, max: 1 },
     quiet: true,
     qFrom: '20:00',
     qTo: '08:00',
@@ -453,7 +473,8 @@ export const SEED_SETUP: Setup = {
       versions: V(INS, undefined, [
         {
           n: 1,
-          status: 'Archived',
+          status: 'Inactive' as const,
+          used: true,
           text: '{BrandName}: please complete your accident statement {SecureLink}',
           by: 'System',
           at: '15/07/2026',
@@ -467,18 +488,10 @@ export const SEED_SETUP: Setup = {
         'Tell us about your accident – claim {ClaimNumber}',
       ),
     },
-    { key: 'Insured|WhatsApp', versions: V(INS) },
     { key: 'Third party|SMS', versions: V(TP) },
     { key: 'Third party|Email', versions: V(TP, 'Accident statement request – {BrandName}') },
-    {
-      key: 'Third party|WhatsApp',
-      versions: [
-        { n: 1, status: 'Pending approval', text: TP, by: 'Jess Nguyen', at: '03/11/2026' },
-      ],
-    },
     { key: 'FU|Insured|SMS', versions: V(FU_I) },
     { key: 'FU|Insured|Email', versions: V(FU_I, 'Reminder: tell us about your accident') },
-    { key: 'FU|Insured|WhatsApp', versions: V(FU_I) },
     { key: 'FU|Third party|SMS', versions: V(FU_T) },
     { key: 'FU|Third party|Email', versions: V(FU_T, 'Reminder: accident statement request') },
     { key: 'CR|Insured|SMS', versions: V(CR_I) },
@@ -489,7 +502,6 @@ export const SEED_SETUP: Setup = {
         'Updates needed on your accident statement – claim {ClaimNumber}',
       ),
     },
-    { key: 'CR|Insured|WhatsApp', versions: V(CR_I) },
     { key: 'CR|Third party|SMS', versions: V(CR_T) },
     {
       key: 'CR|Third party|Email',
@@ -706,7 +718,7 @@ const P0 = (o: Partial<Party>): Party => ({
   adjName: '',
   adjEmail: '',
   adjPhone: '',
-  status: 'Not initiated',
+  status: 'Not sent',
   mode: '',
   lastSent: '',
   sentAt: 0,
@@ -810,7 +822,7 @@ const C = (o: Partial<Claim> & { id: string; parties: Party[] }): Claim => {
 };
 export function seedClaims(): Claim[] {
   pid = 0;
-  return [
+  return withDemoDates([
     C({
       id: 'c231',
       claim: 'CLM-10482',
@@ -823,7 +835,7 @@ export function seedClaims(): Claim[] {
           rego: 'ABC12D',
           email: 'sam@example.com',
           mobile: '0412345678',
-          status: 'Received',
+          status: 'Submitted',
           mode: 'SMS',
           lastSent: '28/10/2026 4:10 pm AEDT',
           token: 'ins-231',
@@ -851,7 +863,7 @@ export function seedClaims(): Claim[] {
           brand: 'Brand X',
           adjName: 'R. Wong',
           adjEmail: 'claims@otherinsurer.example',
-          status: 'Received',
+          status: 'Submitted',
           mode: 'Email',
           lastSent: '28/10/2026 4:12 pm AEDT',
           token: 'tp-231',
@@ -900,7 +912,7 @@ export function seedClaims(): Claim[] {
           name: 'Chris Taylor',
           rego: 'DEF345',
           email: 'chris@example.com',
-          status: 'Completed',
+          status: 'Approved',
           mode: 'Email',
           lastSent: '30/10/2026 10:00 am AEDT',
           token: 'ins-229',
@@ -911,7 +923,7 @@ export function seedClaims(): Claim[] {
           name: 'Kai Tran',
           rego: 'TUV889',
           email: 'kai.tran@example.com',
-          status: 'Initiated',
+          status: 'Sent',
           mode: 'Email',
           lastSent: '31/10/2026 9:00 am AEDT',
           sentAt: Date.now() - 20 * 36e5,
@@ -938,7 +950,7 @@ export function seedClaims(): Claim[] {
           name: 'Riley Brown',
           rego: 'GHI67J',
           mobile: '0400999888',
-          status: 'Completed',
+          status: 'Approved',
           mode: 'SMS',
           token: 'ins-228',
           statement: stmtIns(),
@@ -956,7 +968,7 @@ export function seedClaims(): Claim[] {
           name: 'Morgan Ellis',
           rego: 'KLM890',
           email: 'morgan@example.com',
-          status: 'Initiated',
+          status: 'Sent',
           mode: 'Email',
           lastSent: '25/10/2026 8:30 am AEDT',
           token: 'ins-227',
@@ -1000,7 +1012,7 @@ export function seedClaims(): Claim[] {
         }),
       ],
     }),
-  ];
+  ]);
 }
 let did = 100;
 export function seedDiaries(): Diary[] {
@@ -1086,3 +1098,13 @@ export const SEED_NOTICES: Notice[] = [
     kind: 'received',
   },
 ];
+
+/** Gives the demo claims recent referral dates and date-only "last sent" values. */
+function withDemoDates(list: Claim[]): Claim[] {
+  return list.map((c, i) => {
+    c.referral = addDays(-(i * 4 + 2));
+    c.createdBy = c.createdBy || 'Sam Patel';
+    c.parties.forEach((p) => (p.lastSent = (p.lastSent || '').slice(0, 10)));
+    return c;
+  });
+}

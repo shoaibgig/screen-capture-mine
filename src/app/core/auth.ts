@@ -1,11 +1,11 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   ActivatedRouteSnapshot,
   CanActivateFn,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
-import { Claim, Role, User } from './models';
+import { Claim, Permission, ROLE_PERMS, Role, User } from './models';
 import { Flash } from './flash';
 import { Store } from './store';
 import { RE, dmy, nowStamp, todayIso } from './util';
@@ -40,8 +40,20 @@ export class Auth {
   readonly org = computed(() => this.store.orgs().find((o) => o.id === this.user()?.orgId));
   readonly home = computed(() => homeFor(this.user()));
 
+  constructor() {
+    // Staff see and change the setup of their own organisation. The GSA picks one on the setup page.
+    effect(() => {
+      const u = this.user();
+      untracked(() => this.store.scope.set(u && u.role !== 'GSA' ? u.orgId : ''));
+    });
+  }
   has(r: Role) {
     return this.user()?.role === r;
+  }
+  /** Whether the signed-in user holds a named permission (never check role names for actions). */
+  can(p: Permission): boolean {
+    const r = this.user()?.role;
+    return !!r && ROLE_PERMS[r].includes(p);
   }
   hasAny(...r: Role[]) {
     const x = this.user()?.role;
@@ -73,11 +85,9 @@ export class Auth {
     const u = this.user();
     if (!u || u.role === 'GSA' || c.orgId !== u.orgId) return false;
     if (u.role === 'Party Admin') return true;
-    return (
-      !!c.adjEmail &&
-      c.adjEmail.toLowerCase() === u.email.toLowerCase() &&
-      this.allowed(u, c.group, c.brand)
-    );
+    if (!this.allowed(u, c.group, c.brand)) return false;
+    if (!c.adj) return !!c.createdBy && c.createdBy === fullName(u);
+    return !!c.adjEmail && c.adjEmail.toLowerCase() === u.email.toLowerCase();
   }
   /** Claims this user may see, everywhere claims appear. */
   readonly claims = computed(() => {
@@ -96,7 +106,7 @@ export class Auth {
     const u = this.user();
     return this.store.brandsOf('ins', g).filter((b) => this.allowed(u, g, b));
   }
-  /** Active Adjusters of the user's organisation who have this group and brand allotted. */
+  /** Active users of the user's organisation who have this group and brand, A–Z by last name. */
   eligibleAdjusters(group: string, brand: string): User[] {
     const o = this.user()?.orgId;
     return this.store
@@ -104,10 +114,11 @@ export class Auth {
       .filter(
         (x) =>
           x.orgId === o &&
-          x.role === 'Adjuster' &&
+          x.role !== 'GSA' &&
           x.status === 'Active' &&
-          (x.allGroups || x.access.includes(group + '|' + brand)),
-      );
+          (x.role === 'Party Admin' || x.allGroups || x.access.includes(group + '|' + brand)),
+      )
+      .sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
   }
 
   // ---------- sign in ----------
@@ -292,6 +303,15 @@ export const roleGuard =
   () => {
     const a = inject(Auth);
     return a.hasAny(...roles) ? true : inject(Router).parseUrl(a.user() ? '/forbidden' : '/login');
+  };
+/** A page opens only for users who hold at least one of the named permissions. */
+export const permissionGuard =
+  (...perms: Permission[]): CanActivateFn =>
+  () => {
+    const a = inject(Auth);
+    return perms.some((p) => a.can(p))
+      ? true
+      : inject(Router).parseUrl(a.user() ? '/forbidden' : '/login');
   };
 /** A claim page opens only for users who may see that claim. */
 export const claimGuard: CanActivateFn = (route) => {

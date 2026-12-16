@@ -16,32 +16,46 @@ import { PhoneInputDirective } from '../../shared/phone-input.directive';
 interface OrgForm {
   name: string;
   code: string;
+  prefix: string;
   first: string;
+  middle: string;
   last: string;
+  suffix: string;
   email: string;
   phone: string;
   same: boolean;
+  dPrefix: string;
   dFirst: string;
+  dMiddle: string;
   dLast: string;
+  dSuffix: string;
   dEmail: string;
 }
 const blank = (): OrgForm => ({
   name: '',
   code: '',
+  prefix: '',
   first: '',
+  middle: '',
   last: '',
+  suffix: '',
   email: '',
   phone: '',
   same: false,
+  dPrefix: '',
   dFirst: '',
+  dMiddle: '',
   dLast: '',
+  dSuffix: '',
   dEmail: '',
 });
 
 /** The GSA's home page: all insurer organisations, with a side panel to create, view, edit, deactivate and reactivate. */
+import { PagerComponent } from '../../shared/pager/pager.component';
+import { SortThComponent } from '../../shared/sort-th/sort-th.component';
 @Component({
   selector: 'sc-organisations',
-  imports: [
+  imports: [PagerComponent, SortThComponent, 
     FormsModule,
     BannerComponent,
     ConfirmComponent,
@@ -85,7 +99,21 @@ export class OrganisationsComponent {
   from = signal('');
   to = signal('');
   readonly page = signal(1);
-  readonly size = 25;
+  readonly size = signal(25);
+  readonly sort = signal('name');
+  readonly asc = signal(true);
+  toggleSort(k: string) {
+    if (this.sort() === k) this.asc.update((a) => !a);
+    else {
+      this.sort.set(k);
+      this.asc.set(true);
+    }
+    this.page.set(1);
+  }
+  setSize(n: number) {
+    this.size.set(n);
+    this.page.set(1);
+  }
   readonly filtered = computed(() => {
     const q = this.q().trim().toLowerCase(),
       f = this.from(),
@@ -101,12 +129,24 @@ export class OrganisationsComponent {
           (!t || d <= t)
         );
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => {
+        const k = this.sort(),
+          dir = this.asc() ? 1 : -1;
+        const v = (o: Org): string | number =>
+          k === 'code' ? o.code.toLowerCase()
+          : k === 'on' ? (o.on ? 0 : 1)
+          : k === 'users' ? this.activeUsers(o)
+          : k === 'contact' ? this.contact(o).toLowerCase()
+          : k === 'created' ? isoFromDmy(o.created)
+          : o.name.toLowerCase();
+        const x = v(a), y = v(b);
+        return (x < y ? -dir : x > y ? dir : 0) || a.name.localeCompare(b.name);
+      });
   });
-  readonly pages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.size)));
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.size())));
   readonly rows = computed(() => {
     const p = Math.min(this.page(), this.pages());
-    return this.filtered().slice((p - 1) * this.size, p * this.size);
+    return this.filtered().slice((p - 1) * this.size(), p * this.size());
   });
   readonly filtering = computed(
     () => !!(this.q() || this.status() !== 'All' || this.from() || this.to()),
@@ -122,14 +162,14 @@ export class OrganisationsComponent {
     return this.store.users().filter((u) => u.orgId === o.id && u.status === 'Active').length;
   }
   contact(o: Org) {
-    return [o.first, o.last].filter(Boolean).join(' ');
+    return [o.prefix, o.first, o.middle, o.last, o.suffix].filter(Boolean).join(' ');
   }
   defaultAdmin(o: Org) {
     return this.admin.defaultOf(o.id);
   }
   dname(o: Org) {
     const d = this.defaultAdmin(o);
-    return d ? fullName(d) : '—';
+    return d ? [d.prefix, d.first, d.middle, d.last, d.suffix].filter(Boolean).join(' ') : '—';
   }
 
   // ---------- side panel ----------
@@ -195,8 +235,11 @@ export class OrganisationsComponent {
       ...blank(),
       name: o.name,
       code: o.code,
+      prefix: o.prefix ?? '',
       first: o.first,
+      middle: o.middle ?? '',
       last: o.last,
+      suffix: o.suffix ?? '',
       email: o.email,
       phone: o.phone,
     };
@@ -255,8 +298,11 @@ export class OrganisationsComponent {
   /** Keeps the Default Party Admin in step with the main contact while "Same as main contact" is ticked. */
   sync() {
     if (!this.f.same) return;
+    this.f.dPrefix = this.f.prefix;
     this.f.dFirst = this.f.first;
+    this.f.dMiddle = this.f.middle;
     this.f.dLast = this.f.last;
+    this.f.dSuffix = this.f.suffix;
     this.f.dEmail = this.f.email;
   }
   canSame() {
@@ -271,9 +317,11 @@ export class OrganisationsComponent {
       this.sync();
     }
   }
-  /** Create is always clickable (Save shows what's wrong); edit needs a change first. */
+  /** Create: disabled until every mandatory field is filled in. Edit: needs a change first. */
   canSave() {
-    return this.mode() === 'edit' ? this.dirty() : true;
+    if (this.mode() === 'edit') return this.dirty();
+    const f = this.f;
+    return [f.name, f.code, f.last, f.email, f.dLast, f.dEmail].every((v) => !!v.trim());
   }
   validate(): Record<string, string> {
     const f = this.f,
@@ -287,15 +335,15 @@ export class OrganisationsComponent {
     )
       E['name'] = 'An organisation with this name already exists.';
     if (this.mode() === 'create') {
-      if (!/^[A-Za-z0-9]{2,10}$/.test(f.code.trim())) E['code'] = 'Use 2–10 letters or numbers.';
+      if (!/^[A-Za-z0-9-]{2,10}$/.test(f.code.trim())) E['code'] = 'Use 2–10 letters, numbers or hyphens.';
       else if (this.store.orgs().some((o) => o.code.toLowerCase() === f.code.trim().toLowerCase()))
         E['code'] = 'This short code is already in use.';
     }
-    if (!f.last.trim()) E['last'] = 'Enter the contact’s last name.';
+    if (!f.last.trim()) E['last'] = "Enter the contact's last name.";
     if (!RE.email.test(f.email.trim())) E['email'] = 'Enter a valid email address.';
     if (!validPhone(f.phone.trim())) E['phone'] = 'Enter a valid phone number.';
     if (this.mode() === 'create') {
-      if (!f.dLast.trim()) E['dLast'] = 'Enter the Default Party Admin’s last name.';
+      if (!f.dLast.trim()) E['dLast'] = "Enter the Default Party Admin's last name.";
       if (!RE.email.test(f.dEmail.trim())) E['dEmail'] = 'Enter a valid email address.';
       else if (this.admin.emailTaken(f.dEmail))
         E['dEmail'] = 'A user with this email already exists.';
@@ -308,7 +356,7 @@ export class OrganisationsComponent {
     const by = this.auth.user()!,
       f = this.f;
     if (this.mode() === 'create') {
-      this.admin.createOrg(f, { first: f.dFirst, last: f.dLast, email: f.dEmail }, by);
+      this.admin.createOrg(f, { prefix: f.dPrefix, first: f.dFirst, middle: f.dMiddle, last: f.dLast, suffix: f.dSuffix, email: f.dEmail }, by);
       this.closePanel();
       this.flash.show('Organisation created.');
     } else {

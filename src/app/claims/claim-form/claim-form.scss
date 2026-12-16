@@ -26,3 +26,31 @@
 .add-party-button {
   align-self: flex-start;
 }
+
+.grid3 {
+  align-items: start;
+}
+
+.adj-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    margin: 0;
+    flex: none;
+    accent-color: var(--accent);
+  }
+}
+
+p.adj-field {
+  margin: 0;
+  align-self: center;
+}

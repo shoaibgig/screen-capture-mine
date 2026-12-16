@@ -1,14 +1,19 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Location } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Flash } from '../../core/flash';
+import { HasUnsaved, DISCARD_MSG } from '../../core/dirty';
+import { ConfirmComponent } from '../../shared/confirm/confirm.component';
 import { Auth } from '../../core/auth';
 import { Claim } from '../../core/models';
 import { Store } from '../../core/store';
 import { Toast } from '../../core/toast';
-import { RE, SUBURBS, cleanPhone, isoFromDmy, todayIso } from '../../core/util';
+import { RE, SUBURBS, cleanPhone, dmy, isoFromDmy, todayIso } from '../../core/util';
 import { ClaimForm, ClaimFormComponent, blankTp, validateClaim } from '../claim-form/claim-form';
 import { newClaim } from '../claim-factory';
 
+const BULK_MSG = 'Upload a CSV or Excel file using the template, with up to 5,000 claims and no larger than 25 MB.';
 const COLS = [
   'Claim number',
   'Insurer group',
@@ -179,11 +184,15 @@ interface Row {
 
 @Component({
   selector: 'sc-create-claim',
-  imports: [FormsModule, RouterLink, ClaimFormComponent],
+  imports: [ConfirmComponent, FormsModule, RouterLink, ClaimFormComponent],
   templateUrl: './create-claim.component.html',
   styleUrl: './create-claim.component.scss',
 })
-export class CreateClaimComponent implements OnInit {
+export class CreateClaimComponent implements OnInit, HasUnsaved {
+  private flash = inject(Flash);
+  private location = inject(Location);
+  private route = inject(ActivatedRoute);
+  readonly discardMsg = DISCARD_MSG;
   tab = input<string>();
   readonly store = inject(Store);
   private auth = inject(Auth);
@@ -195,12 +204,11 @@ export class CreateClaimComponent implements OnInit {
   readonly rows = signal<Row[]>([]);
   readonly fatal = signal('');
   readonly errOnly = signal(false);
-  readonly done = signal<{ made: Claim[]; skipped: number; sent: number } | null>(null);
+  readonly checking = signal(false);
   fileName = '';
-  initiate = false;
   private rawDates: Record<number, string> = {};
   ngOnInit() {
-    if (this.tab() === 'bulk') this.mode.set('bulk');
+    if (this.tab() === 'bulk' || this.route.snapshot.data['bulk']) this.mode.set('bulk');
     const u = this.auth.user();
     this.form = {
       claim: '',
@@ -211,35 +219,78 @@ export class CreateClaimComponent implements OnInit {
       regoState: '',
       insEmail: '',
       insMobile: '',
-      // An Adjuster creating a claim is the assigned adjuster by default (Assign to me). A Party Admin chooses.
-      adj: u?.role === 'Adjuster' ? this.auth.name() : '',
-      adjEmail: u?.role === 'Adjuster' ? u.email : '',
-      adjPhone: u?.role === 'Adjuster' ? u.phone || '1300 000 000' : '',
+      // Adjuster and Assign to me both start empty.
+      adj: '',
+      adjEmail: '',
+      adjPhone: '',
+      me: false,
+      referral: todayIso(),
       lossDate: '',
-      status: 'Open',
+      status: '',
       policy: '',
       state: '',
       suburb: '',
       postcode: '',
       tps: [blankTp()],
     };
+    this.base = JSON.stringify(this.form);
   }
-  save(open: boolean) {
+  readonly noAdj = signal(false);
+  readonly leave = signal(false);
+  private saved = false;
+  private base = '';
+  isDirty() {
+    return !this.saved && !!this.form && JSON.stringify(this.form) !== this.base;
+  }
+  askLeave(): Promise<boolean> {
+    return new Promise((res) => {
+      this.leaveRes = res;
+      this.leave.set(true);
+    });
+  }
+  private leaveRes: ((v: boolean) => void) | null = null;
+  discardLeave() {
+    this.leave.set(false);
+    this.leaveRes?.(true);
+    this.leaveRes = null;
+  }
+  stayHere() {
+    this.leave.set(false);
+    this.leaveRes?.(false);
+    this.leaveRes = null;
+  }
+  cancel() {
+    this.location.back();
+  }
+  /** Save claim: validate, warn when no adjuster is chosen, then save. */
+  save() {
     const E = validateClaim(this.form, this.store.claims());
+    const f = this.form;
+    if (f.adjEmail && f.group && f.brand && !this.auth.eligibleAdjusters(f.group, f.brand).some((u) => u.email === f.adjEmail))
+      E['adj'] = 'This user can no longer be allocated this claim. Choose another adjuster.';
     this.errors.set(E);
-    if (Object.keys(E).length) {
-      this.toast.show('Claim not saved. Fix the highlighted fields.', 'err');
-      window.scrollTo({ top: 0 });
+    if (Object.keys(E).length) return;
+    if (!f.adjEmail && (this.auth.can('Allocate claim') || this.auth.can('Allocate to self'))) {
+      this.noAdj.set(true);
       return;
     }
+    this.doSave();
+  }
+  doSave() {
+    this.noAdj.set(false);
     let id = '';
     this.store.mut((st) => {
       const c = newClaim(st, this.form, this.auth.name(), this.auth.user()!.orgId);
       st.claims.unshift(c);
       id = c.id;
+      st.audit.unshift({ at: dmy(todayIso()), by: this.auth.name(), text: `Created claim ${c.file}${c.adj ? ' and allocated it to ' + c.adj : ''}` });
     });
-    this.toast.show(`Claim saved as ${this.store.claim(id)!.file}.`);
-    this.router.navigate(['/claims', id, open ? 'scenecapture' : 'details']);
+    const c = this.store.claim(id)!;
+    this.saved = true;
+    const msg = `Claim created successfully${c.adj ? ' and allocated to ' + c.adj : ''}.`;
+    this.flash.show(msg);
+    // Someone who allocated the claim away and can no longer see it goes back to the dashboard.
+    this.router.navigate(this.auth.canSee(c) ? ['/claims', id, 'details'] : ['/dashboard']);
   }
   // ---------- bulk upload ----------
   ok() {
@@ -251,12 +302,11 @@ export class CreateClaimComponent implements OnInit {
   raw(r: Row) {
     return this.rawDates[r.n] ?? '';
   }
-  template() {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([COLS.join(',') + '\n'], { type: 'text/csv' }));
-    a.download = 'scenecapture-bulk-template.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
+  async template() {
+    const XLSX = await import('xlsx');
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([COLS]), 'Claims');
+    XLSX.writeFile(wb, 'scenecapture-bulk-template.xlsx');
   }
   sample() {
     this.load('sample-claims.csv', [COLS, ...SAMPLE]);
@@ -272,8 +322,17 @@ export class CreateClaimComponent implements OnInit {
     if (f) this.readFile(f);
   }
   private async readFile(file: File) {
-    if (file.size > 10 * 1048576) {
-      this.fatal.set('The file is larger than 10 MB.');
+    this.checking.set(true);
+    await new Promise((r) => setTimeout(r));
+    try {
+      await this.readFile2(file);
+    } finally {
+      this.checking.set(false);
+    }
+  }
+  private async readFile2(file: File) {
+    if (file.size > 25 * 1048576) {
+      this.fatal.set(BULK_MSG);
       return;
     }
     const n = file.name.toLowerCase();
@@ -289,30 +348,27 @@ export class CreateClaimComponent implements OnInit {
           defval: '',
         }),
       );
-    } else this.fatal.set('Upload a CSV or XLSX file.');
+    } else this.fatal.set(BULK_MSG);
   }
   private load(name: string, raw: string[][]) {
     this.fileName = name;
     this.fatal.set('');
-    this.done.set(null);
     this.rawDates = {};
     const head = (raw[0] || []).map((h) => String(h).trim().toLowerCase()),
       miss = COLS.slice(0, 17).filter((h) => !head.includes(h.toLowerCase()));
     if (miss.length) {
       this.rows.set([]);
-      this.fatal.set(
-        `The header row doesn’t match the template. Missing: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}`,
-      );
+      this.fatal.set(BULK_MSG);
       return;
     }
     if (raw.length < 2) {
       this.rows.set([]);
-      this.fatal.set('The file has no claim rows.');
+      this.fatal.set(BULK_MSG);
       return;
     }
-    if (raw.length - 1 > 500) {
+    if (raw.length - 1 > 5000) {
       this.rows.set([]);
-      this.fatal.set('The file has more than 500 claim rows. Split it into smaller files.');
+      this.fatal.set(BULK_MSG);
       return;
     }
     const seen: Record<string, number> = {};
@@ -337,7 +393,7 @@ export class CreateClaimComponent implements OnInit {
           adjEmail: g('Adjuster email'),
           adjPhone: '',
           lossDate: isoFromDmy(g('Loss date')),
-          status: g('Claim status') || 'Open',
+          status: g('Claim status'),
           policy: g('Policy type'),
           state: g('State'),
           suburb: g('Suburb'),
@@ -405,7 +461,7 @@ export class CreateClaimComponent implements OnInit {
         }
         if (f.policy && !this.store.lovOn('policy').includes(f.policy))
           E['policy'] = 'not an active value';
-        if (!this.store.lovOn('cstatus').includes(f.status)) E['status'] = 'not an active value';
+        if (f.status && !this.store.lovOn('cstatus').includes(f.status)) E['status'] = 'not an active value';
         const sb = (SUBURBS[f.state] || []).find(
           (x) => x[0].toLowerCase() === f.suburb.toLowerCase(),
         );
@@ -431,43 +487,47 @@ export class CreateClaimComponent implements OnInit {
     );
     this.toast.show(`${this.rows().length} rows checked.`, 'info', 2500);
   }
+  readonly confirmImport = signal(false);
+  askImport() {
+    if (this.rows().length - this.ok().length) this.confirmImport.set(true);
+    else this.importRows();
+  }
   importRows() {
-    let made: Claim[] = [];
-    const ok = this.ok();
-    const skipped = this.rows().length - ok.length;
+    this.confirmImport.set(false);
+    // Rows are checked again at submit; a row that is no longer valid isn't created.
+    const ok = this.ok().filter((r) => !Object.keys(validateClaim(r.f, this.store.claims())).length);
+    const changed = this.ok().length - ok.length;
     this.store.mut((st) => {
-      made = ok.map((r) => {
+      ok.forEach((r) => {
         const c = newClaim(st, r.f, this.auth.name(), this.auth.user()!.orgId);
         st.claims.unshift(c);
-        return c;
       });
+      st.audit.unshift({ at: dmy(todayIso()), by: this.auth.name(), text: `Bulk upload ${this.fileName}: ${this.rows().length} rows, ${ok.length} claims created, ${this.rows().length - ok.length} not created` });
     });
-    let sent = 0;
-    if (this.initiate)
-      made.forEach((c) =>
-        c.parties.forEach((_, i) => {
-          if (!this.store.initiate(c.id, i)) sent++;
-        }),
-      );
-    this.done.set({ made, skipped, sent });
-    this.toast.show(`${made.length} claims created from ${this.fileName}.`);
+    this.saved = true;
+    this.flash.show(
+      `${ok.length} claims created successfully.${changed ? ` ${changed} rows couldn’t be created because they changed after the check.` : ''}`,
+    );
+    this.router.navigate(['/dashboard']);
   }
-  report() {
+  async report() {
     const bad = this.rows().filter((r) => r.errs.length);
-    const csv = [
-      'Row,Claim number,Errors',
-      ...bad.map((r) => `${r.n},${r.f.claim},"${r.errs.join('; ').replace(/"/g, '""')}"`),
-    ].join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'bulk-upload-errors.csv';
-    a.click();
+    const XLSX = await import('xlsx');
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([
+        ['Row', 'Claim number', 'Errors'],
+        ...bad.map((r) => [r.n, r.f.claim, r.errs.join('; ')]),
+      ]),
+      'Errors',
+    );
+    XLSX.writeFile(wb, 'bulk-upload-errors.xlsx');
   }
   resetBulk() {
     this.rows.set([]);
     this.fileName = '';
     this.fatal.set('');
-    this.done.set(null);
   }
 }
 function parseCsv(t: string): string[][] {

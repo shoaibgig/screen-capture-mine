@@ -18,7 +18,7 @@ export class PartyAccessComponent {
   readonly links = computed(() =>
     this.store.claims().flatMap((c) =>
       c.parties
-        .filter((p) => p.status !== 'Not initiated')
+        .filter((p) => p.status !== 'Not sent')
         .map((p) => ({
           token: p.token,
           label: `${c.file} · ${p.role} · ${p.name || p.rego}`,

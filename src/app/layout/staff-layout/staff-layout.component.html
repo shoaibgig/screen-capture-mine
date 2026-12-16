@@ -60,16 +60,31 @@
         </div>
       }
 
-      @if (auth.hasAny('Party Admin', 'Adjuster')) {
+      @if (auth.can('View claim')) {
         <div class="nav-item">
           <a
             class="nav-link"
             routerLink="/dashboard"
+            [state]="{ fresh: true }"
             routerLinkActive="active"
             (click)="navOpen.set(false)"
           >
             <i class="bi bi-stickies nav-icon"></i>
-            <span class="nav-link-title">Claims Dashboard</span>
+            <span class="nav-link-title">Claims dashboard</span>
+          </a>
+        </div>
+      }
+      @if (auth.can('View claim') && auth.can('View SceneCapture tab')) {
+        <div class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/scenecapture-dashboard"
+            [state]="{ fresh: true }"
+            routerLinkActive="active"
+            (click)="navOpen.set(false)"
+          >
+            <i class="bi bi-send-check nav-icon"></i>
+            <span class="nav-link-title">SceneCapture dashboard</span>
           </a>
         </div>
       }
@@ -117,15 +132,17 @@
                 <i class="bi bi-building nav-icon"></i>
                 <span class="nav-link-title">Insurer Group Setup</span>
               </a>
-              <a
-                class="nav-link sub-link"
-                routerLink="/setup/scenecapture"
-                routerLinkActive="active"
-                (click)="navOpen.set(false)"
-              >
-                <i class="bi bi-sliders nav-icon"></i>
-                <span class="nav-link-title">SceneCapture Setup</span>
-              </a>
+              @if (auth.can('Manage SceneCapture setup')) {
+                <a
+                  class="nav-link sub-link"
+                  routerLink="/setup/scenecapture"
+                  routerLinkActive="active"
+                  (click)="navOpen.set(false)"
+                >
+                  <i class="bi bi-sliders nav-icon"></i>
+                  <span class="nav-link-title">SceneCapture Setup</span>
+                </a>
+              }
             </div>
           }
         </div>

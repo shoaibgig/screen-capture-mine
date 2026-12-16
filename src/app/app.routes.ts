@@ -1,5 +1,6 @@
 import { Routes, UrlSegment } from '@angular/router';
-import { claimGuard, firstSignInGuard, loggedOutGuard, roleGuard, staffGuard } from './core/auth';
+import { unsavedGuard } from './core/dirty';
+import { claimGuard, firstSignInGuard, loggedOutGuard, permissionGuard, roleGuard, staffGuard } from './core/auth';
 
 const partyChildren: Routes = [
   {
@@ -86,14 +87,26 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
-        canActivate: [roleGuard('Party Admin', 'Adjuster')],
+        canActivate: [permissionGuard('View claim')],
         loadComponent: () =>
-          import('./dashboard/dashboard/dashboard.component').then((m) => m.DashboardComponent),
-        title: 'Claims · SceneCapture',
+          import('./dashboard/claims-dashboard/claims-dashboard.component').then(
+            (m) => m.ClaimsDashboardComponent,
+          ),
+        title: 'Claims dashboard · SceneCapture',
+      },
+      {
+        path: 'scenecapture-dashboard',
+        canActivate: [permissionGuard('View SceneCapture tab')],
+        loadComponent: () =>
+          import('./dashboard/sc-dashboard/sc-dashboard.component').then(
+            (m) => m.ScDashboardComponent,
+          ),
+        title: 'SceneCapture dashboard · SceneCapture',
       },
       {
         path: 'claims/new',
-        canActivate: [roleGuard('Party Admin', 'Adjuster')],
+        canActivate: [permissionGuard('Create claim')],
+        canDeactivate: [unsavedGuard],
         loadComponent: () =>
           import('./claims/create-claim/create-claim.component').then(
             (m) => m.CreateClaimComponent,
@@ -101,14 +114,25 @@ export const routes: Routes = [
         title: 'Create claim · SceneCapture',
       },
       {
+        path: 'claims/bulk',
+        canActivate: [permissionGuard('Create claim')],
+        canDeactivate: [unsavedGuard],
+        loadComponent: () =>
+          import('./claims/create-claim/create-claim.component').then(
+            (m) => m.CreateClaimComponent,
+          ),
+        data: { bulk: true },
+        title: 'Bulk upload · SceneCapture',
+      },
+      {
         path: 'claims/:id',
-        canActivate: [roleGuard('Party Admin', 'Adjuster'), claimGuard],
+        canActivate: [permissionGuard('View claim'), claimGuard],
         loadComponent: () =>
           import('./claims/claim-layout/claim-layout.component').then(
             (m) => m.ClaimLayoutComponent,
           ),
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'scenecapture' },
+          { path: '', pathMatch: 'full', redirectTo: 'details' },
           {
             path: 'details',
             loadComponent: () =>
@@ -159,7 +183,8 @@ export const routes: Routes = [
       },
       {
         path: 'setup/scenecapture',
-        canActivate: [roleGuard('GSA', 'Party Admin')],
+        canActivate: [permissionGuard('Manage SceneCapture setup')],
+        canDeactivate: [unsavedGuard],
         loadComponent: () =>
           import('./admin/sc-setup/sc-setup.component').then((m) => m.ScSetupComponent),
         title: 'SceneCapture setup · SceneCapture',

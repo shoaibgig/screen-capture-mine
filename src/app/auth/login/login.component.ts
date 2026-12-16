@@ -28,12 +28,16 @@ export class LoginComponent {
   pwErr = '';
   showPassword = false;
 
+  /** Sign in stays disabled until both fields have at least 5 characters (spaces don't count). */
+  get canSignIn() {
+    return this.email.trim().length >= 5 && this.pw.trim().length >= 5;
+  }
+
   go() {
+    if (!this.canSignIn) return;
     this.err = this.emailErr = this.pwErr = '';
     const email = this.email.trim();
-    if (!email) this.emailErr = 'Email is required.';
-    else if (!RE.email.test(email) || email.length > 254) this.emailErr = MSG.email;
-    if (!this.pw.trim()) this.pwErr = 'Password is required.';
+    if (!RE.email.test(email) || email.length > 254) this.emailErr = MSG.email;
     if (this.emailErr || this.pwErr) return;
     const r = this.auth.login(this.email, this.pw);
     if (r.err) {

@@ -1,3 +1,4 @@
+import { blankSetup } from './seed';
 import { Injectable, inject } from '@angular/core';
 import { Claim, Org, Role, User } from './models';
 import { State, Store } from './store';
@@ -117,8 +118,8 @@ export class UserAdmin {
 
   // ---------- organisations ----------
   createOrg(
-    o: Pick<Org, 'name' | 'code' | 'first' | 'last' | 'email' | 'phone'>,
-    pa: { first: string; last: string; email: string },
+    o: Pick<Org, 'name' | 'code' | 'first' | 'last' | 'email' | 'phone' | 'prefix' | 'middle' | 'suffix'>,
+    pa: { first: string; last: string; email: string; prefix?: string; middle?: string; suffix?: string },
     by: User,
   ) {
     this.store.mut((st) => {
@@ -127,13 +128,17 @@ export class UserAdmin {
         name: o.name.trim(),
         code: o.code.trim().toUpperCase(),
         on: true,
+        prefix: (o.prefix ?? '').trim(),
         first: o.first.trim(),
+        middle: (o.middle ?? '').trim(),
         last: o.last.trim(),
+        suffix: (o.suffix ?? '').trim(),
         email: o.email.trim(),
         phone: o.phone.trim(),
         created: dmy(todayIso()),
       };
       st.orgs.push(org);
+      (st.setups ??= {})[org.id] = blankSetup();
       const u = this.blank(org.id, {
         ...pa,
         phone: '',
@@ -147,11 +152,13 @@ export class UserAdmin {
       this.log(st, fullName(by), `Organisation ${org.name} created`);
     });
   }
-  updateOrg(id: string, o: Pick<Org, 'name' | 'first' | 'last' | 'email' | 'phone'>, by: User) {
+  updateOrg(id: string, o: Pick<Org, 'name' | 'first' | 'last' | 'email' | 'phone' | 'prefix' | 'middle' | 'suffix'>, by: User) {
     this.store.mut((st) => {
       const x = st.orgs.find((q) => q.id === id)!;
-      const diff = (Object.keys(o) as (keyof typeof o)[]).filter((k) => x[k] !== o[k].trim());
-      diff.forEach((k) => (x[k] = o[k].trim()));
+      const diff = (Object.keys(o) as (keyof typeof o)[]).filter(
+        (k) => (x[k] ?? '') !== (o[k] ?? '').trim(),
+      );
+      diff.forEach((k) => (x[k] = (o[k] ?? '').trim()));
       this.log(
         st,
         fullName(by),

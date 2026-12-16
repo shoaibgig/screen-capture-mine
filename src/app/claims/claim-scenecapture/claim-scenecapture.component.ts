@@ -4,7 +4,11 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { Channel, ChangeRequest, Party, Statement } from '../../core/models';
 import { CHANNELS, Store } from '../../core/store';
+import { Requests } from '../../core/requests';
 import { Toast } from '../../core/toast';
+import { AddContactComponent } from '../../shared/add-contact/add-contact.component';
+import { RequestHistoryComponent } from '../../shared/request-history/request-history.component';
+import { SendDialogComponent } from '../../shared/send-dialog/send-dialog.component';
 import { dmy, todayIso } from '../../core/util';
 import { DiagramComponent } from '../../shared/diagram/diagram.component';
 import { VehicleDamageComponent } from '../../shared/vehicle-damage/vehicle-damage.component';
@@ -20,7 +24,7 @@ const REASONS = [
 ];
 @Component({
   selector: 'sc-claim-scenecapture',
-  imports: [FormsModule, RouterLink, DiagramComponent, VehicleDamageComponent],
+  imports: [FormsModule, RouterLink, DiagramComponent, VehicleDamageComponent, SendDialogComponent, AddContactComponent, RequestHistoryComponent],
   templateUrl: './claim-scenecapture.component.html',
   styleUrl: './claim-scenecapture.component.scss',
 })
@@ -34,7 +38,6 @@ export class ClaimSceneCaptureComponent implements OnInit {
   readonly tab = signal(0);
   readonly vIdx = signal(-1);
   readonly cmpWith = signal<'' | 'prev' | 'other'>('other');
-  readonly preview = signal<number | null>(null);
   readonly evPreview = signal<{ name: string; size: string; url?: string } | null>(null);
   evKind(name: string): 'image' | 'video' | 'pdf' | 'other' {
     const x = name.split('.').pop()?.toLowerCase() || '';
@@ -43,9 +46,6 @@ export class ClaimSceneCaptureComponent implements OnInit {
     return x === 'pdf' ? 'pdf' : 'other';
   }
   readonly approving = signal(false);
-  readonly reinit = signal<number | null>(null);
-  readonly changing = signal<{ i: number; sel: Channel[] } | null>(null);
-  chErr = false;
   readonly allCh = CHANNELS;
   readonly flags = signal<Record<string, { label: string; note: string }>>({});
   readonly crOpen = signal(false);
@@ -60,7 +60,7 @@ export class ClaimSceneCaptureComponent implements OnInit {
   ngOnInit() {
     if (this.p()) this.tab.set(+this.p()!);
     else {
-      const i = this.c()?.parties.findIndex((x) => x.status === 'Received') ?? -1;
+      const i = this.c()?.parties.findIndex((x) => x.status === 'Submitted') ?? -1;
       if (i > 0) this.tab.set(i);
     }
   }
@@ -98,7 +98,7 @@ export class ClaimSceneCaptureComponent implements OnInit {
   }
   chip(p: Party) {
     return (
-      ({ 'Not initiated': 's-ni', Initiated: 's-in', Received: 's-rc', Completed: 's-co' } as any)[
+      ({ 'Not sent': 's-ni', Sent: 's-in', Submitted: 's-rc', Approved: 's-co', Failed: 's-fl' } as any)[
         p.status
       ] ?? 's-ni'
     );
@@ -119,7 +119,7 @@ export class ClaimSceneCaptureComponent implements OnInit {
   }
   followUp(p: Party) {
     const f = this.store.setup().followup[p.role === 'Insured' ? 'ins' : 'tp'];
-    if (!f.on || p.status !== 'Initiated' || !p.sentAt) return '';
+    if (!f.on || p.status !== 'Sent' || !p.sentAt) return '';
     const h = f.freq === '6h' ? 6 : f.freq === '12h' ? 12 : 24 * f.days,
       d = new Date(p.sentAt + h * 3600e3);
     return `Follow-up 1 of ${f.max} due ${d.toLocaleDateString('en-AU')} ${d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}`;
@@ -166,52 +166,17 @@ export class ClaimSceneCaptureComponent implements OnInit {
     return o.filter((x) => x.res === 'Addressed').length;
   }
   // ---------- actions ----------
-  send(i: number) {
-    const c = this.c()!,
-      was = c.parties[i].status,
-      err = this.store.initiate(c.id, i);
-    err
-      ? this.toast.show(
-          `Request not sent: ${err.toLowerCase()}. Add contact details in Claim details.`,
-          'err',
-          6000,
-        )
-      : this.toast.show(
-          `${was === 'Not initiated' ? 'Request sent' : 'Re-initiated'}: ${c.parties[i].role} by ${this.store.claim(c.id)!.parties[i].mode}.`,
-        );
+  readonly dlg = signal<{ kind: 'send' | 'again' | 'add'; i: number } | null>(null);
+  readonly openHist = signal('');
+  readonly req = inject(Requests);
+  canSend() {
+    return this.auth.can('Send request');
   }
-  openChange(i: number) {
-    this.chErr = false;
-    this.changing.set({ i, sel: [...this.chans(this.c()!.parties[i])] });
+  toggleHist(id: string) {
+    this.openHist.set(this.openHist() === id ? '' : id);
   }
-  pickCh(k: Channel) {
-    const ch = this.changing()!;
-    this.changing.set({
-      ...ch,
-      sel: this.multi()
-        ? ch.sel.includes(k)
-          ? ch.sel.filter((x) => x !== k)
-          : [...ch.sel, k]
-        : [k],
-    });
-  }
-  applyCh() {
-    const ch = this.changing()!;
-    if (!ch.sel.length) {
-      this.chErr = true;
-      return;
-    }
-    const p = this.c()!.parties[ch.i];
-    const rule = this.store.ruleChannels({ ...p, ov: null });
-    const same = rule.length === ch.sel.length && rule.every((x) => ch.sel.includes(x));
-    this.store.setOverride(this.c()!.id, ch.i, same ? null : ch.sel, this.auth.name());
-    this.changing.set(null);
-    this.toast.show(
-      same
-        ? `${p.role} is back to the rule.`
-        : `${p.role} will be sent by ${ch.sel.join(' + ')} for this request. The change is logged.`,
-      'info',
-    );
+  doAction(kind: string, i: number) {
+    if (kind === 'send' || kind === 'again' || kind === 'add') this.dlg.set({ kind, i });
   }
   approve() {
     const c = this.c()!;
@@ -223,7 +188,7 @@ export class ClaimSceneCaptureComponent implements OnInit {
     this.toast.show('Demo: the statement PDF would download here.', 'info');
   }
   canFlag() {
-    return this.store.setup().allowCR && this.cur()?.status === 'Received' && this.latest();
+    return this.store.setup().allowCR && this.cur()?.status === 'Submitted' && this.latest();
   }
   flagged(sec: string) {
     return !!this.flags()[sec];

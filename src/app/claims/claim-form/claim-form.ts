@@ -1,4 +1,4 @@
-import { Component, inject, input, model } from '@angular/core';
+import { Component, effect, inject, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../core/auth';
 import { Claim } from '../../core/models';
@@ -30,6 +30,10 @@ export interface ClaimForm {
   adj: string;
   adjEmail: string;
   adjPhone: string;
+  /** "Assign to me" is ticked. */
+  me?: boolean;
+  /** Referral date (ISO). */
+  referral?: string;
   lossDate: string;
   status: string;
   policy: string;
@@ -79,7 +83,7 @@ export function formFromClaim(c: Claim): ClaimForm {
       adjName: p.adjName,
       adjEmail: p.adjEmail,
       adjPhone: p.adjPhone,
-      locked: p.status !== 'Not initiated',
+      locked: p.status !== 'Not sent',
     })),
   };
 }
@@ -92,11 +96,17 @@ export function validateClaim(
     req = (k: keyof ClaimForm, m = 'This field is required.') => {
       if (!String(f[k] || '').trim()) E[k] = m;
     };
-  if (!RE.claim.test(f.claim)) E['claim'] = 'Claim number: 4–20 letters, numbers or hyphens.';
-  else if (existing.some((c) => c.id !== selfId && c.claim.toLowerCase() === f.claim.toLowerCase()))
-    E['claim'] = 'This claim number already exists.';
-  req('group');
-  req('brand');
+  if (!RE.claim.test(f.claim)) E['claim'] = 'Use 3–30 letters, numbers, hyphens or slashes, with at least one letter or number.';
+  else if (existing.some(
+      (c) =>
+        c.id !== selfId &&
+        c.group === f.group &&
+        c.claim.toLowerCase() === f.claim.trim().toLowerCase(),
+    )
+  )
+    E['claim'] = 'This claim number already exists for this insurer group.';
+  req('group', 'Choose an insurer group.');
+  req('brand', 'Choose a brand.');
   if ((f.insName || '').trim().length < 2)
     E['insName'] = 'Enter the insured’s name (2–100 characters).';
   if (!RE.rego.test(f.insRego)) E['insRego'] = 'Rego is 2–7 letters or numbers, no spaces.';
@@ -106,8 +116,6 @@ export function validateClaim(
     E['insMobile'] = 'Mobile: 10 digits starting with 04.';
   if (!f.lossDate) E['lossDate'] = 'Enter the loss date.';
   else if (f.lossDate > todayIso()) E['lossDate'] = 'Loss date can’t be in the future.';
-  req('status');
-  req('policy');
   req('state');
   req('suburb');
   if (!RE.postcode.test(f.postcode)) E['postcode'] = 'Postcode is 4 digits.';
@@ -147,7 +155,40 @@ export class ClaimFormComponent {
   }
   /** Anyone can assign while creating a claim. After that only a Party Admin can reassign. */
   canAssign() {
-    return !this.editMode() || this.auth.has('Party Admin');
+    return !this.editMode() || this.auth.can('Reallocate claim');
+  }
+  canAlloc() {
+    return this.auth.can('Allocate claim');
+  }
+  canSelf() {
+    return this.auth.can('Allocate to self');
+  }
+  /** Assign to me: shows me as the adjuster; untick clears it. */
+  assignMe(on: boolean) {
+    const f = this.f(),
+      me = this.auth.user();
+    f.me = on;
+    if (on && me) {
+      f.adj = fullName(me);
+      f.adjEmail = me.email;
+      f.adjPhone = me.phone || '1300 000 000';
+    } else {
+      f.adj = f.adjEmail = f.adjPhone = '';
+    }
+  }
+  readonly closed = signal<Record<string, boolean>>({});
+  toggle(k: string) {
+    this.closed.update((c) => ({ ...c, [k]: !c[k] }));
+  }
+  constructor() {
+    // Errors open every section that has one and scroll to the first error.
+    effect(() => {
+      if (!Object.keys(this.submitted()).length) return;
+      this.closed.set({});
+      setTimeout(() =>
+        (document.querySelector('sc-claim-form .invalid, sc-claim-form .err') as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      );
+    });
   }
   adjOptions() {
     const f = this.f();
@@ -160,19 +201,20 @@ export class ClaimFormComponent {
     f.adjEmail = u ? u.email : '';
     f.adjPhone = u ? u.phone || '1300 000 000' : '';
   }
-  /** After the group or brand changes, keep the adjuster only if they still have that group and brand. */
+  /** Changing the insurer group clears the brand; changing group or brand resets the adjuster. */
   groupChanged() {
     this.f().brand = '';
     this.fixAdj();
   }
   fixAdj() {
-    const f = this.f(),
-      opts = this.adjOptions();
-    if (f.adjEmail && opts.some((x) => x.email === f.adjEmail)) return;
-    const me = this.auth.user();
-    this.pickAdj(
-      this.auth.has('Adjuster') && me && opts.some((x) => x.id === me.id) ? me.email : '',
-    );
+    const f = this.f();
+    if (this.editMode()) {
+      if (f.adjEmail && this.adjOptions().some((x) => x.email === f.adjEmail)) return;
+      this.pickAdj('');
+      return;
+    }
+    f.me = false;
+    f.adj = f.adjEmail = f.adjPhone = '';
   }
   readonly states = STATES;
   readonly today = todayIso();

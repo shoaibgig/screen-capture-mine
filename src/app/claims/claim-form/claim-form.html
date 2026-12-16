@@ -5,22 +5,26 @@
     the highlighted fields.
   </div>
 }
-<section class="card mb-2">
-  <div class="card-header-bar"><h2>1. Insurer party</h2></div>
+<section class="card mb-2 mt-2" data-sec="claim">
+  <div class="card-header-bar sec-head" (click)="toggle('claim')" role="button" tabindex="0" (keydown.enter)="toggle('claim')" [attr.aria-expanded]="!closed()['claim']">
+    <h2>Claim details</h2>
+    <i class="bi" [class.bi-chevron-up]="!closed()['claim']" [class.bi-chevron-down]="closed()['claim']"></i>
+  </div>
+  @if (!closed()['claim']) {
   <div class="grid3">
     <label class="fld" [class.invalid]="e()['claim']"
       ><span class="req">Claim number</span
       ><input
         [(ngModel)]="f().claim"
         [readonly]="editMode()"
-        maxlength="20"
+        maxlength="30"
         placeholder="e.g. CLM-10482"
       />
       @if (e()['claim']) {
         <span class="err">{{ e()['claim'] }}</span>
       } @else {
         <span class="hint">{{
-          editMode() ? 'Locked after creation.' : 'Must be unique. File # is created on save.'
+          editMode() ? 'Locked after creation.' : 'Must be unique within the insurer group.'
         }}</span>
       }
     </label>
@@ -46,8 +50,82 @@
       </select>
       @if (e()['brand']) {
         <span class="err">{{ e()['brand'] }}</span>
+      } @else if (f().group && !auth.brandsOf(f().group).length) {
+        <span class="hint">No brands for this group.</span>
       }
     </label>
+    @if (!editMode()) {
+      @if (canAlloc() || canSelf()) {
+        <div class="fld adj-field" [class.invalid]="e()['adj']">
+          @if (canAlloc()) {
+            <label for="adjSel">Adjuster</label>
+            <select id="adjSel" [ngModel]="f().adjEmail" (ngModelChange)="pickAdj($event)" [disabled]="!f().brand || !!f().me">
+              <option value="">{{ f().brand ? 'Select an adjuster' : 'Select brand first' }}</option>
+              @for (u of adjOptions(); track u.id) {
+                <option [value]="u.email">{{ u.last }}, {{ u.first }} · {{ u.role }}</option>
+              }
+            </select>
+          } @else {
+            <span>Adjuster</span>
+          }
+          @if (canSelf()) {
+            <label class="adj-check">
+              <input type="checkbox" [ngModel]="f().me" (ngModelChange)="assignMe($event)" [disabled]="!f().brand" />
+              <span>Assign to me</span>
+            </label>
+          }
+          @if (e()['adj']) {
+            <span class="err">{{ e()['adj'] }}</span>
+          }
+        </div>
+      } @else {
+        <p class="small muted adj-field">This claim will be saved unallocated. Users who can allocate claims will allocate it.</p>
+      }
+    } @else if (canAssign()) {
+      <label class="fld">Assigned adjuster
+        <select [ngModel]="f().adjEmail" (ngModelChange)="pickAdj($event)" [disabled]="!f().brand">
+          <option value="">Unassigned</option>
+          @for (u of adjOptions(); track u.id) {
+            <option [value]="u.email">{{ u.first }} {{ u.last }}</option>
+          }
+          @if (f().adjEmail && !adjOptions().some((x) => x.email === f().adjEmail)) {
+            <option [value]="f().adjEmail">{{ f().adj }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label class="fld" [class.invalid]="e()['status']"
+      ><span class="req">Claim status</span
+      ><select [(ngModel)]="f().status">
+        <option value="">Select</option>
+        @for (s of store.lovOn('cstatus'); track s) {
+          <option>{{ s }}</option>
+        }
+      </select></label
+    >
+    <label class="fld" [class.invalid]="e()['policy']"
+      ><span class="req">Policy type</span
+      ><select [(ngModel)]="f().policy">
+        <option value="">Select</option>
+        @for (s of store.lovOn('policy'); track s) {
+          <option>{{ s }}</option>
+        }
+      </select>
+      @if (e()['policy']) {
+        <span class="err">{{ e()['policy'] }}</span>
+      }
+    </label>
+  </div>
+  }
+</section>
+
+<section class="card mb-2" data-sec="ins">
+  <div class="card-header-bar sec-head" (click)="toggle('ins')" role="button" tabindex="0" (keydown.enter)="toggle('ins')" [attr.aria-expanded]="!closed()['ins']">
+    <h2>Insured · Vehicle A</h2>
+    <i class="bi" [class.bi-chevron-up]="!closed()['ins']" [class.bi-chevron-down]="closed()['ins']"></i>
+  </div>
+  @if (!closed()['ins']) {
+  <div class="grid3">
     <label class="fld" [class.invalid]="e()['insName']"
       ><span class="req">Insured name</span><input [(ngModel)]="f().insName" maxlength="100" />
       @if (e()['insName']) {
@@ -87,49 +165,15 @@
       }
     </label>
   </div>
+  }
 </section>
 
-<section class="card mb-2">
-  <div class="card-header-bar"><h2>2. File adjuster</h2></div>
-  <div class="grid3">
-    <label class="fld"
-      >Assigned adjuster
-      <select
-        [ngModel]="f().adjEmail"
-        (ngModelChange)="pickAdj($event)"
-        [disabled]="!canAssign() || !f().brand"
-      >
-        <option value="">{{ f().brand ? 'Unassigned' : 'Select group and brand first' }}</option>
-        @for (u of adjOptions(); track u.id) {
-          <option [value]="u.email">
-            {{ u.id === auth.user()?.id ? 'Assign to me · ' : '' }}{{ u.first }} {{ u.last }}
-          </option>
-        }
-        @if (f().adjEmail && !adjOptions().some((x) => x.email === f().adjEmail)) {
-          <option [value]="f().adjEmail">{{ f().adj }}</option>
-        }
-      </select>
-      @if (!canAssign()) {
-        <span class="hint">Only a Party Admin can reassign a claim.</span>
-      } @else if (!f().adjEmail && f().brand) {
-        <span class="hint">Until it’s assigned, only Party Admins can see this claim.</span>
-      } @else {
-        <span class="hint">Only Adjusters with this insurer group and brand are listed.</span>
-      }
-    </label>
-    <div class="fld">
-      <span>Email</span>
-      <div class="small">{{ f().adjEmail || '—' }}</div>
-    </div>
-    <div class="fld">
-      <span>Contact number</span>
-      <div class="small">{{ f().adjPhone || '—' }}</div>
-    </div>
+<section class="card mb-2" data-sec="loss">
+  <div class="card-header-bar sec-head" (click)="toggle('loss')" role="button" tabindex="0" (keydown.enter)="toggle('loss')" [attr.aria-expanded]="!closed()['loss']">
+    <h2>Loss details</h2>
+    <i class="bi" [class.bi-chevron-up]="!closed()['loss']" [class.bi-chevron-down]="closed()['loss']"></i>
   </div>
-</section>
-
-<section class="card mb-2">
-  <div class="card-header-bar"><h2>3. Loss details</h2></div>
+  @if (!closed()['loss']) {
   <div class="grid3">
     <label class="fld" [class.invalid]="e()['lossDate']"
       ><span class="req">Loss date</span
@@ -138,26 +182,9 @@
         <span class="err">{{ e()['lossDate'] }}</span>
       }
     </label>
-    <label class="fld" [class.invalid]="e()['status']"
-      ><span class="req">Claim status</span
-      ><select [(ngModel)]="f().status">
-        @for (s of store.lovOn('cstatus'); track s) {
-          <option>{{ s }}</option>
-        }
-      </select></label
+    <label class="fld"
+      >Referral date<input type="date" [(ngModel)]="f().referral" [max]="today" /></label
     >
-    <label class="fld" [class.invalid]="e()['policy']"
-      ><span class="req">Policy type</span
-      ><select [(ngModel)]="f().policy">
-        <option value="">Select</option>
-        @for (s of store.lovOn('policy'); track s) {
-          <option>{{ s }}</option>
-        }
-      </select>
-      @if (e()['policy']) {
-        <span class="err">{{ e()['policy'] }}</span>
-      }
-    </label>
     <label class="fld" [class.invalid]="e()['state']"
       ><span class="req">State</span
       ><select [(ngModel)]="f().state" (ngModelChange)="f().suburb = ''; f().postcode = ''">
@@ -194,10 +221,15 @@
       }
     </label>
   </div>
+  }
 </section>
 
-<section class="card mb-2">
-  <div class="card-header-bar"><h2>4. Third parties</h2></div>
+<section class="card mb-2" data-sec="tp">
+  <div class="card-header-bar sec-head" (click)="toggle('tp')" role="button" tabindex="0" (keydown.enter)="toggle('tp')" [attr.aria-expanded]="!closed()['tp']">
+    <h2>Third parties</h2>
+    <i class="bi" [class.bi-chevron-up]="!closed()['tp']" [class.bi-chevron-down]="closed()['tp']"></i>
+  </div>
+  @if (!closed()['tp']) {
   @for (t of f().tps; track $index; let i = $index) {
     <div class="tp">
       <div class="row">
@@ -268,4 +300,6 @@
   >
     <i class="bi bi-plus-lg"></i> Add another third party
   </button>
+  }
 </section>
+

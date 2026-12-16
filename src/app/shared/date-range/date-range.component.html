@@ -5,13 +5,20 @@
   </button>
   @if (open()) {
     <div class="dr-pop">
+      @if (presets()) {
+        <div class="row">
+          <button type="button" class="btn xs" (click)="pick(7)">Last 7 days</button>
+          <button type="button" class="btn xs" (click)="pick(30)">Last 30 days</button>
+          <button type="button" class="btn xs" (click)="pick(90)">Last 90 days</button>
+        </div>
+      }
       <label class="fld"
         >From
         <input
           type="date"
           [ngModel]="from()"
           (ngModelChange)="setFrom($event)"
-          [max]="to() || today"
+          [min]="minIso" [max]="to() || today"
         />
       </label>
       <label class="fld"
@@ -20,12 +27,14 @@
           type="date"
           [ngModel]="to()"
           (ngModelChange)="setTo($event)"
-          [min]="from()"
+          [min]="from() || minIso"
           [max]="today"
         />
       </label>
       <div class="row">
-        <button type="button" class="btn xs ghost" (click)="clear()">Clear</button>
+        @if (!required()) {
+          <button type="button" class="btn xs ghost" (click)="clear()">Clear</button>
+        }
         <span class="spacer"></span>
         <button type="button" class="btn xs pri" (click)="open.set(false)">Done</button>
       </div>

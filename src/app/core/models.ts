@@ -1,8 +1,25 @@
 export type Role = 'GSA' | 'Party Admin' | 'Adjuster';
+export type Permission =
+  | 'View claim' | 'Create claim' | 'Edit claim' | 'Allocate claim' | 'Allocate to self'
+  | 'Reallocate claim' | 'Export claims' | 'View SceneCapture tab' | 'Send request'
+  | 'Edit message before sending' | 'Review statements' | 'Manage SceneCapture setup';
+/** Default permissions per built-in role. The app checks permissions, never role names. */
+export const ROLE_PERMS: Record<Role, Permission[]> = {
+  GSA: ['Manage SceneCapture setup'],
+  'Party Admin': [
+    'View claim', 'Create claim', 'Edit claim', 'Allocate claim', 'Reallocate claim',
+    'Export claims', 'View SceneCapture tab', 'Send request', 'Edit message before sending',
+    'Review statements', 'Manage SceneCapture setup',
+  ],
+  Adjuster: [
+    'View claim', 'Create claim', 'Edit claim', 'Allocate to self', 'View SceneCapture tab',
+    'Send request', 'Edit message before sending', 'Review statements',
+  ],
+};
 export type UserStatus =
   'Invited' | 'Invite expired' | 'Invitation cancelled' | 'Active' | 'Deactivated';
-export type PartyStatus = 'Not initiated' | 'Initiated' | 'Received' | 'Completed';
-export type Channel = 'SMS' | 'Email' | 'WhatsApp';
+export type PartyStatus = 'Not sent' | 'Sent' | 'Failed' | 'Submitted' | 'Approved';
+export type Channel = 'SMS' | 'Email';
 export type VehicleKind =
   'Car' | 'SUV / 4WD' | 'Ute' | 'Van' | 'Truck' | 'Bus' | 'Motorbike' | 'Bicycle';
 
@@ -10,8 +27,11 @@ export interface User {
   id: string;
   /** Insurer organisation. Empty for the GSA. */
   orgId: string;
+  prefix?: string;
   first: string;
+  middle?: string;
   last: string;
+  suffix?: string;
   email: string;
   phone: string;
   /** Current password. While `pwSet` is false this is the temporary password from the welcome email. */
@@ -37,8 +57,11 @@ export interface Org {
   name: string;
   code: string;
   on: boolean;
+  prefix?: string;
   first: string;
+  middle?: string;
   last: string;
+  suffix?: string;
   email: string;
   phone: string;
   created: string;
@@ -155,6 +178,28 @@ export interface ChangeRequest {
   done: boolean;
   outcomes?: CrOutcome[];
 }
+/** One message sent to a party, kept exactly as sent (request history). */
+export interface SentMsg {
+  at: number;
+  /** DD/MM/YYYY HH:MM */
+  stamp: string;
+  type: 'Request' | 'Reminder' | 'Sent again';
+  /** Reminder number when type is Reminder. */
+  n?: number;
+  channel: Channel;
+  to: string;
+  from: string;
+  subject?: string;
+  body: string;
+  /** Number of SMS parts (SMS only). */
+  parts?: number;
+  /** Template version used. */
+  ver: number;
+  editedBy?: string;
+  /** 'Sent', 'Delivered' or the failure reason. */
+  result: string;
+  failed: boolean;
+}
 export interface Party {
   id: string;
   role: string;
@@ -182,6 +227,8 @@ export interface Party {
   ov: Channel[] | null;
   cr: ChangeRequest | null;
   reinit?: boolean;
+  /** Every message sent to this party, newest first. */
+  history?: SentMsg[];
 }
 export interface FileNode {
   name: string;
@@ -212,6 +259,10 @@ export interface Claim {
   parties: Party[];
   created: string;
   updated: string;
+  /** DD/MM/YYYY (or ISO) referral date. */
+  referral?: string;
+  createdBy?: string;
+  updatedBy?: string;
   log: string[];
   files: FileNode[];
 }
@@ -246,7 +297,7 @@ export interface InsurerGroup {
   system?: boolean;
   brands: { name: string; code: string; on: boolean; logo?: string }[];
 }
-export type TplStatus = 'Active' | 'Draft' | 'Archived' | 'Pending approval';
+export type TplStatus = 'Active' | 'Inactive';
 export interface TplVersion {
   n: number;
   status: TplStatus;
@@ -254,9 +305,17 @@ export interface TplVersion {
   text: string;
   by: string;
   at: string;
+  /** True once the version has been made active, even briefly. Used versions can't be edited or deleted. */
+  used?: boolean;
+  /** SMS only. */
+  senderId?: string;
+  /** Email only: the message with formatting. */
+  html?: string;
 }
 export interface Template {
   key: string;
+  /** Next version number. Numbers are never reused, even after a delete. */
+  nextN?: number;
   versions: TplVersion[];
 }
 export interface FollowUp {
@@ -264,7 +323,6 @@ export interface FollowUp {
   freq: '6h' | '12h' | 'days';
   days: number;
   max: number;
-  notifyLast: boolean;
 }
 export interface DiaryRule {
   key: string;
@@ -277,7 +335,6 @@ export interface DiaryRule {
 export interface Setup {
   order: { Insured: Channel[]; 'Third party': Channel[] };
   enabled: Record<string, boolean>;
-  flagFail: boolean;
   behaviour: 'first' | 'all';
   allowCR: boolean;
   followup: {
@@ -286,7 +343,7 @@ export interface Setup {
     quiet: boolean;
     qFrom: string;
     qTo: string;
-    qDays: string;
+    qDays: 'Every day' | 'Weekdays only';
   };
   templates: Template[];
   diaryRules: DiaryRule[];

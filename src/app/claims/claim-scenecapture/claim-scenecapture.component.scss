@@ -259,3 +259,6 @@ em {
     font-size: 48px;
   }
 }
+.amber { color: var(--warn); cursor: help; }
+.col-arrow { width: 40px; }
+.hist-row > td { background: var(--surface2); padding: 8px 12px; }

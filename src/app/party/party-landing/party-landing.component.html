@@ -1,20 +1,20 @@
 @if (ctx(); as x) {
   @if (
-    x.party.status === 'Received' ||
-    x.party.status === 'Completed' ||
-    x.party.status === 'Not initiated'
+    x.party.status === 'Submitted' ||
+    x.party.status === 'Approved' ||
+    x.party.status === 'Not sent'
   ) {
     <div class="card">
       <h1>
         {{
-          x.party.status === 'Not initiated'
+          x.party.status === 'Not sent'
             ? 'This link isn’t active yet'
             : 'Thanks, we have your statement'
         }}
       </h1>
       <p class="muted intro-text">
         {{
-          x.party.status === 'Not initiated'
+          x.party.status === 'Not sent'
             ? 'Your insurer hasn’t sent this request yet.'
             : 'Version ' +
               x.party.versions.length +

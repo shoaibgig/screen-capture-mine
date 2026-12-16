@@ -1,0 +1,144 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">SceneCapture dashboard</h1>
+    <p class="page-header-text">Request and statement progress for every party on your allocated claims.</p>
+  </div>
+  <div class="row inline-group">
+    <span class="small muted">Referral date range</span>
+    <sc-date-range [from]="v().from" [to]="v().to" [presets]="true" [required]="true" (fromChange)="setRange($event, v().to)" (toChange)="setRange(v().from, $event)" />
+  </div>
+</div>
+
+@if (banner()) {
+  <div class="banner err" role="alert"><i class="bi bi-exclamation-triangle-fill"></i> {{ banner() }}</div>
+}
+
+<div class="tiles">
+  @for (k of cards; track k) {
+    <button type="button" class="tile" [class.on]="v().card === k" (click)="set('card', k)">
+      <div class="tile-top"><span class="tile-label">{{ k }}</span></div>
+      <strong class="tile-val">{{ count(k) }}</strong>
+      <span class="xs muted hint">{{ hint(k) }}</span>
+    </button>
+  }
+</div>
+
+<section class="card filter-card">
+  <div class="filters">
+    <label class="fld search-field">
+      Search
+      <input type="search" [ngModel]="v().q" (ngModelChange)="set('q', $event)" placeholder="Search by file number, claim number, rego, name, phone or email" />
+    </label>
+    <div class="fld">Group<sc-multi-select [options]="groupOpts()" [value]="v().fGroup" (valueChange)="set('fGroup', $event); set('fBrand', [])" /></div>
+    <div class="fld">Brand<sc-multi-select [options]="brandOpts()" [value]="v().fBrand" [disabled]="!v().fGroup.length" (valueChange)="set('fBrand', $event)" /></div>
+    <div class="fld">Adjuster<sc-multi-select [options]="adjOpts()" [value]="v().fAdj" (valueChange)="set('fAdj', $event)" /></div>
+    <div class="fld">Channel<sc-multi-select [options]="['Email', 'SMS', 'None available']" [value]="v().fChan" (valueChange)="set('fChan', $event)" /></div>
+    <div class="fld">Loss date<sc-date-range [from]="v().lFrom" [to]="v().lTo" (fromChange)="setLoss($event, v().lTo)" (toChange)="setLoss(v().lFrom, $event)" /></div>
+    @if (filtersOn()) {
+      <button type="button" class="btn sm ghost" (click)="clear()">Clear filters</button>
+    }
+  </div>
+</section>
+
+@if (selIds().length) {
+  <div class="banner info" role="region" aria-label="Selection">
+    <strong>{{ selIds().length }} claims selected · {{ bulk().send }} parties will be sent · {{ bulk().skipped }} skipped</strong>
+    <span class="spacer"></span>
+    <button type="button" class="btn sm pill" (click)="sel.set({})">Clear selection</button>
+    <button type="button" class="btn sm pill pri" [disabled]="!bulk().send" (click)="bulkOpen.set(true)"><i class="bi bi-send"></i> Send request</button>
+  </div>
+}
+
+<section class="card table-card">
+  <div class="table-card-head">
+    <span class="spacer"></span>
+    @if (auth.can('Export claims')) {
+      <button type="button" class="btn sm pill" [disabled]="!rows().length" (click)="exportXlsx()"><i class="bi bi-download"></i> Export</button>
+    }
+  </div>
+
+  @if (!base().length) {
+    <div class="empty"><strong>No claims yet.</strong><span class="small muted">No allocated claims in this referral date range. Change the date range.</span></div>
+  } @else if (!rows().length) {
+    <div class="empty"><strong>No parties match your search or filters.</strong><button type="button" class="btn sm" (click)="clear()">Clear filters</button></div>
+  } @else {
+    <div class="tbl-wrap table-in-card">
+      <table class="claims-table">
+        <thead>
+          <tr>
+            @if (auth.can('Send request')) {
+              <th class="col-select"><input type="checkbox" aria-label="Select all claims on this page" [checked]="allOnPage()" (change)="toggleAll($any($event.target).checked)" /></th>
+            }
+            
+            <th scSort="File number" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="sortBy($event)">File number</th><th scSort="Claim number" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="sortBy($event)">Claim number</th><th scSort="Loss date" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="sortBy($event)">Loss date</th><th scSort="Referral date" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="sortBy($event)">Referral date</th><th scSort="Adjuster" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="sortBy($event)">Adjuster</th>
+            <th>Party</th><th>Group / Brand</th><th>Rego</th><th>Channel</th><th>Status</th><th>Last sent</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of pageRows(); track c.id) {
+            @for (p of c.parties; track p.id; let i = $index; let first = $first) {
+              @let ch = req.channel(p);
+              @let a = req.action(c, p, true);
+              <tr [class.claim-first]="first" [class.hl-row]="highlight(c, p)">
+                @if (auth.can('Send request')) {
+                  <td class="col-select">
+                    @if (first) {
+                      <span [attr.title]="canSelect(c) ? null : 'No parties on this claim can be sent a request.'">
+                        <input type="checkbox" [attr.aria-label]="'Select ' + c.file" [disabled]="!canSelect(c)" [checked]="!!sel()[c.id]" (change)="toggle(c.id, $any($event.target).checked)" />
+                      </span>
+                    }
+                  </td>
+                }
+                <td>@if (first) { <a [routerLink]="['/claims', c.id, 'scenecapture']"><strong class="mono">{{ c.file }}</strong></a> }</td>
+                <td>@if (first) { <a [routerLink]="['/claims', c.id, 'scenecapture']">{{ c.claim }}</a> }</td>
+                <td>@if (first) { {{ c.lossDate }} }</td>
+                <td>@if (first) { {{ refDmy(c) }} }</td>
+                <td>@if (first) { {{ c.adj }} }</td>
+                <td><strong>{{ p.role }}</strong><br /><span class="xs muted">{{ p.name || 'Name unknown' }}</span></td>
+                <td class="small">{{ p.role === 'Insured' ? c.group + ' · ' + c.brand : p.group ? p.group + ' · ' + p.brand : '–' }}</td>
+                <td class="mono">{{ p.rego || 'No rego' }}</td>
+                <td>
+                  {{ ch.text }}
+                  @if (ch.reason) {
+                    <span class="amber" tabindex="0" [attr.title]="ch.reason" [attr.aria-label]="ch.reason"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                  }
+                </td>
+                <td>
+                  <span class="chip" [class]="'chip ' + req.chipCls(p)">{{ p.status }}</span>
+                  @if (p.status === 'Failed' && p.err) { <br /><span class="err xs">{{ p.err }}</span> }
+                </td>
+                <td class="small">{{ p.lastSent || '–' }}@if (req.linkNote(p); as n) { <br /><span class="xs muted">{{ n }}</span> }</td>
+                <td>
+                  @if (a.kind !== 'none') {
+                    <span [attr.title]="a.tip || null">
+                      <button type="button" class="btn sm" [class.pri]="a.kind === 'send'" [disabled]="a.disabled" (click)="act(a.kind, c, i)">{{ a.label }}</button>
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <sc-pager [page]="v().page" [size]="v().size" [total]="rows().length" label="claims"
+      (pageChange)="set('page', $event)" (sizeChange)="set('size', $event)" />
+  }
+</section>
+
+@if (dlg(); as d) {
+  @if (d.kind === 'add') {
+    <sc-add-contact [claimId]="d.c" [idx]="d.i" (closed)="dlg.set(null)" />
+  } @else {
+    <sc-send-dialog [claimId]="d.c" [idx]="d.i" [again]="d.kind === 'again'" (closed)="dlg.set(null)" />
+  }
+}
+@if (bulkOpen()) {
+  <sc-confirm [title]="'Send ' + bulk().send + ' requests'" [confirmLabel]="'Send ' + bulk().send + ' requests'" cancelLabel="Go back" (confirmed)="runBulk()" (cancelled)="bulkOpen.set(false)">
+    Requests will be sent to {{ bulk().send }} parties on {{ selIds().length }} claims, using the active templates and each party’s channel.
+    @if (bulk().skipped) {
+      <br /><strong>{{ bulk().skipped }} parties will be skipped</strong>:
+      @for (r of bulk().reasons; track r[0]; let l = $last) { {{ r[0] }} ({{ r[1] }}){{ l ? '' : ', ' }} }
+    }
+  </sc-confirm>
+}

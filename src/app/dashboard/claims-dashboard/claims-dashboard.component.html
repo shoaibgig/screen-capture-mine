@@ -1,0 +1,133 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header-title">Claims dashboard</h1>
+    <p class="page-header-text">Find claims, and make sure each one has an adjuster.</p>
+  </div>
+  <div class="row inline-group">
+    @if (auth.can('Create claim')) {
+      <a class="btn sm pill" routerLink="/claims/bulk"><i class="bi bi-cloud-arrow-up"></i> Bulk upload</a>
+      @if (rows().length || filtersOn()) {
+        <a class="btn pri sm pill" routerLink="/claims/new"><i class="bi bi-file-earmark-plus"></i> Create claim</a>
+      }
+    }
+  </div>
+</div>
+
+<div class="row">
+  <span class="small muted">Referral date range</span>
+  <sc-date-range [from]="v().from" [to]="v().to" [presets]="true" [required]="true" (fromChange)="upd({ from: $event })" (toChange)="upd({ to: $event })" />
+</div>
+
+@if (banner()) {
+  <div class="banner err" role="alert"><i class="bi bi-exclamation-triangle-fill"></i> {{ banner() }}</div>
+}
+
+@if (showCards()) {
+  <div class="tiles">
+    @for (k of cards; track k) {
+      <button type="button" class="tile" [class.on]="v().card === k" (click)="upd({ card: k })">
+        <div class="tile-top"><span class="tile-label">{{ k }}</span></div>
+        <strong class="tile-val">{{ count(k) }}</strong>
+      </button>
+    }
+  </div>
+}
+
+<section class="card filter-card">
+  <div class="filters">
+    <label class="fld search-field">
+      Search
+      <input type="search" [ngModel]="v().q" (ngModelChange)="upd({ q: $event })" placeholder="Search by file number, claim number, insured name or rego" />
+    </label>
+    <div class="fld">Insurer group<sc-multi-select [options]="groupOpts()" [value]="v().fGroup" (valueChange)="upd({ fGroup: $event, fBrand: [] })" /></div>
+    <div class="fld">Brand<sc-multi-select [options]="brandOpts()" [value]="v().fBrand" [disabled]="!v().fGroup.length" (valueChange)="upd({ fBrand: $event })" /></div>
+    <div class="fld">Claim status<sc-multi-select [options]="statusOpts()" [value]="v().fStatus" (valueChange)="upd({ fStatus: $event })" /></div>
+    <div class="fld">Adjuster<sc-multi-select [options]="adjOpts()" [value]="adjValue()" (valueChange)="setAdj($event)" /></div>
+    <div class="fld">Date of loss<sc-date-range [from]="v().lFrom" [to]="v().lTo" (fromChange)="upd({ lFrom: $event })" (toChange)="upd({ lTo: $event })" /></div>
+    @if (filtersOn()) {
+      <button type="button" class="btn sm ghost" (click)="clear()">Clear filters</button>
+    }
+  </div>
+</section>
+
+<section class="card table-card">
+  <div class="table-card-head">
+    <span class="spacer"></span>
+    @if (auth.can('Export claims')) {
+      <button type="button" class="btn sm pill" [disabled]="!rows().length" (click)="exportXlsx()"><i class="bi bi-download"></i> Export</button>
+    }
+  </div>
+
+  @if (!auth.claims().length) {
+    <div class="empty">
+      <strong>No claims yet.</strong>
+      @if (auth.can('Create claim')) { <a class="btn pri" routerLink="/claims/new">Create claim</a> }
+    </div>
+  } @else if (!base().length) {
+    <div class="empty"><strong>No claims in this date range. Change the date range.</strong></div>
+  } @else if (!rows().length) {
+    <div class="empty"><strong>No claims match your search or filters.</strong><button type="button" class="btn sm" (click)="clear()">Clear filters</button></div>
+  } @else {
+    <div class="tbl-wrap table-in-card">
+      <table class="claims-table">
+        <thead>
+          <tr>
+            
+            <th scSort="File number" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">File number</th><th scSort="Claim number" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Claim number</th><th scSort="Insured name" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Insured name</th><th scSort="Rego" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Rego</th><th scSort="Group" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Group</th><th scSort="Brand" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Brand</th><th scSort="Date of loss" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Date of loss</th><th scSort="Referral date" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Referral date</th><th scSort="Claim status" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Claim status</th><th scSort="Adjuster" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Adjuster</th><th scSort="Created on" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Created on</th><th scSort="Last updated" [sortKey]="v().sort" [sortAsc]="v().asc" (sorted)="toggleSort($event)">Last updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of pageRows(); track c.id) {
+            <tr>
+              <td><a [routerLink]="['/claims', c.id, 'details']"><strong class="mono">{{ c.file }}</strong></a></td>
+              <td><a [routerLink]="['/claims', c.id, 'details']">{{ c.claim }}</a></td>
+              <td>{{ insured(c) }}</td>
+              <td class="mono">{{ c.parties[0]?.rego || c.rego }}</td>
+              <td>{{ c.group }}</td>
+              <td>{{ c.brand }}</td>
+              <td>{{ c.lossDate }}</td>
+              <td>{{ refDmy(c) }}</td>
+              <td>{{ c.status || '–' }}</td>
+              <td>@if (c.adj) { {{ c.adj }} } @else { <span class="chip s-rc">Unallocated</span> }</td>
+              <td>{{ d(c.created) }}</td>
+              <td>{{ d(c.updated) }}</td>
+              <td>
+                @if (!c.adj && auth.can('Allocate claim')) {
+                  <button type="button" class="btn sm pri" (click)="openAlloc(c)">Allocate</button>
+                } @else if (c.adj && auth.can('Reallocate claim')) {
+                  <button type="button" class="btn sm" (click)="openAlloc(c)">Reallocate</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <sc-pager [page]="v().page" [size]="v().size" [total]="rows().length" label="claims"
+      (pageChange)="upd({ page: $event }, true)" (sizeChange)="upd({ size: $event })" />
+  }
+</section>
+
+@if (alloc(); as a) {
+  <div class="overlay" (click)="alloc.set(null)">
+    <div class="modal alloc" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="card-header-bar">
+        <h2>{{ a.c.adj ? 'Reallocate' : 'Allocate' }} claim {{ a.c.file }}</h2>
+        <button type="button" class="btn icon-btn" (click)="alloc.set(null)" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <label class="stack">
+        <span class="small">Adjuster</span>
+        <select class="inp" [(ngModel)]="a.pick">
+          <option value="">Choose an adjuster</option>
+          @for (u of eligible(a.c); track u.id) { <option [value]="u.id">{{ u.first }} {{ u.last }} · {{ u.role }}</option> }
+        </select>
+      </label>
+      <div class="row">
+        <span class="spacer"></span>
+        <button type="button" class="btn" (click)="alloc.set(null)">Cancel</button>
+        <button type="button" class="btn pri" [disabled]="!a.pick" (click)="doAlloc()">{{ a.c.adj ? 'Reallocate' : 'Allocate' }}</button>
+      </div>
+    </div>
+  </div>
+}

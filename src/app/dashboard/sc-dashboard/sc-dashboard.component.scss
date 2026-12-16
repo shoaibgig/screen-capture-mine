@@ -298,3 +298,8 @@
 .filter-title4 {
   margin: 0;
 }
+.tile-fl { border-color: rgba(237, 76, 120, 0.35); }
+.hl-row > td { background: var(--accent-soft); }
+.amber { color: var(--warn); cursor: help; }
+.claim-first > td { border-top: 2px solid var(--line); }
+.hint { min-height: 1em; }

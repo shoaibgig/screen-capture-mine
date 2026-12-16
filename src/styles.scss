@@ -1928,6 +1928,12 @@ tbody tr:hover {
   color: var(--ok);
 }
 
+.s-fl {
+  background: var(--err-soft);
+  color: var(--err);
+  border-color: rgba(237, 76, 120, 0.25);
+}
+
 .s-err {
   background: var(--err-soft);
   color: var(--err);
@@ -2327,3 +2333,30 @@ tr.row-overdue td:first-child {
     background: transparent;
   }
 }
+
+/* ---------- shared table sorting and pagination ---------- */
+th.sortable { padding: 0; }
+th.sortable .sort-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+th.sortable .sort-btn:hover,
+th.sortable.sorted .sort-btn { color: var(--ink); }
+th.sortable .sort-btn:focus-visible { outline: 2px solid var(--primary, #2563eb); outline-offset: -2px; }
+th.sortable .sort-btn i { font-size: 0.7rem; opacity: 0.45; }
+th.sortable.sorted .sort-btn i { opacity: 1; }
+.pager { align-items: center; gap: 8px; padding: 12px 14px; flex-wrap: wrap; }
+.pager .pg-num { min-width: 32px; justify-content: center; }
+.pager .pg-gap { color: var(--muted); padding: 0 2px; }
+.pager select.inp { width: auto; }

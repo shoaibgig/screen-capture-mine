@@ -1,182 +1,198 @@
-<div class="tbl-wrap table-flat">
-  <table class="grid-table stack-mobile">
-    <thead>
-      <tr>
-        <th class="col-rec">Recipient</th>
-        @for (c of channels; track c) {
-          <th>{{ c }}</th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (r of recs; track r) {
-        <tr>
-          <td data-label="Recipient">
-            <strong>{{ r }}</strong>
-          </td>
-          @for (c of channels; track c) {
-            <td [attr.data-label]="c">
-              <button
-                type="button"
-                class="cell"
-                [class.on]="rec === r && ch === c"
-                (click)="pick(r, c)"
-              >
-                {{ cellTitle(r, c) }}
-                <span class="muted xs">{{ cellStatus(r, c) }}</span>
-              </button>
-            </td>
+<!-- Template grid -->
+<div class="grid-wrap">
+  @for (r of recs; track r) {
+    @for (c of chans; track c) {
+      @let st = cellStatus(r, c);
+      <div class="cell" [class.on]="rec() === r && ch() === c" (click)="pick(r, c)" tabindex="0" (keydown.enter)="pick(r, c)">
+        <strong>{{ label(r, c) }}</strong>
+        <span class="small" [class.muted]="st !== 'Active · Version ' + (store.activeTpl(kind() + r + '|' + c)?.n ?? '')">{{ st }}</span>
+        <div class="cell-actions">
+          @if (st === 'Not set up') {
+            <button type="button" class="btn sm" (click)="openCell(r, c); $event.stopPropagation()">+ Create template</button>
+          } @else {
+            <button type="button" class="btn sm" (click)="openCell(r, c); $event.stopPropagation()">Edit</button>
           }
-        </tr>
-      }
-    </tbody>
-  </table>
+        </div>
+      </div>
+    }
+  }
 </div>
 
-<div class="row editor-layout">
-  <div class="stack editor-column">
-    <h3>Editing: {{ rec }} – {{ ch }}{{ noun() ? ' ' + noun() : '' }} · draft</h3>
-    @if (ch === 'SMS') {
-      <label class="fld"
-        >Sender ID<input [(ngModel)]="senderId" maxlength="11" /><span class="hint"
-          >3–11 letters or numbers, registered with ACMA. Identifies your organisation (Spam Act
-          2003).</span
-        ></label
-      >
-    }
-    @if (ch === 'Email') {
-      <label class="fld"
-        ><span class="req">Subject</span><input [(ngModel)]="subject" maxlength="150"
-      /></label>
-    }
-    <label class="fld" [class.invalid]="tErr">
-      <span class="req">Message</span>
-      <textarea class="message-textarea" #ta [(ngModel)]="text"></textarea>
-      <span
-        class="hint"
-        [style.color]="multiSegment() ? 'var(--warn)' : null"
-        [style.font-weight]="multiSegment() ? 600 : null"
-        [attr.role]="multiSegment() ? 'status' : null"
-        >@if (multiSegment()) {
-          <i class="bi bi-exclamation-triangle-fill"></i>
-        }
-        {{ counter() }}</span
-      >
-      @if (tErr) {
-        <span class="err">{{ tErr }}</span>
-      }
-    </label>
-    <div class="row merge-fields">
-      <span class="small merge-fields-title">Insert merge field</span>
-      @for (m of merge(); track m) {
-        <button type="button" class="mf" (click)="insert(ta, m)">{{ m }}</button>
-      }
-    </div>
-    @if (ch === 'WhatsApp') {
-      <p class="xs muted flush">
-        WhatsApp templates must be approved by Meta. Publishing submits this version for approval
-        (simulated: about 6 seconds).
-      </p>
-    }
-    <div class="row">
-      <button class="btn" (click)="test()"><i class="bi bi-send"></i> Send test</button>
-      <span class="spacer"></span>
-      <button class="btn" (click)="publish('Draft')"><i class="bi bi-save"></i> Save draft</button>
-      <button class="btn pri" (click)="publish('Active')">
-        <i class="bi bi-check-lg"></i> Publish as active version
+<!-- Editor (between the grid and the version history) -->
+@if (editor(); as ed) {
+  <section class="editor card">
+    <div class="card-header-bar">
+      <h3 class="editor-title">{{ label(rec(), ch()) }}</h3>
+      <button type="button" class="btn icon-btn" (click)="closeEditor()" aria-label="Close editor">
+        <i class="bi bi-x-lg"></i>
       </button>
     </div>
-  </div>
-
-  <div class="stack preview-column">
-    <strong class="small">Preview (sample data)</strong>
-    <div class="phone">
-      <span class="xs muted center"
-        >{{ ch === 'SMS' ? senderId : ch === 'WhatsApp' ? 'Demo Insurer · WhatsApp' : 'Email'
-        }}{{ noun() ? ' · ' + noun() : '' }}</span
-      >
-      @if (ch === 'Email') {
-        <span class="xs muted">Subject: {{ fill(subject) }}</span>
+    @if (errs().top; as t) {
+      <div class="banner err" role="alert">{{ t }}</div>
+    }
+    <div class="toolbar">
+      <div class="merge">
+        @for (g of groups; track g.title) {
+          <div class="merge-group">
+            <span class="small muted">{{ g.title }}</span>
+            @for (f of g.fields; track f) {
+              <button type="button" class="chip-btn" (mousedown)="$event.preventDefault()" (click)="insert(f)">{{ '{' + f + '}' }}</button>
+            }
+          </div>
+        }
+      </div>
+      @if (ch() === 'Email') {
+        <div class="fmt">
+          <button type="button" class="btn sm" (mousedown)="$event.preventDefault()" (click)="fmt('bold')" aria-label="Bold"><i class="bi bi-type-bold"></i></button>
+          <button type="button" class="btn sm" (mousedown)="$event.preventDefault()" (click)="fmt('insertUnorderedList')" aria-label="Bullets"><i class="bi bi-list-ul"></i></button>
+          <button type="button" class="btn sm" (mousedown)="$event.preventDefault()" (click)="fmt('link')" aria-label="Link"><i class="bi bi-link-45deg"></i></button>
+        </div>
       }
-      <div class="bubble">{{ fill(text) }}</div>
     </div>
-  </div>
-</div>
 
-<h3 class="hdr">
-  Version history: {{ rec }} – {{ ch }}{{ noun() ? ' ' + noun() : '' }}
-  <sc-info
-    label="version history"
-    text="Only one version per recipient and channel can be active. Activating a version archives the current one."
-  />
-</h3>
-<div class="tbl-wrap table-flat">
-  <table>
-    <thead>
-      <tr>
-        <th>Version</th>
-        <th>Status</th>
-        <th>Message</th>
-        <th>Last edited</th>
-        <th class="right">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (v of history(); track v.n) {
-        <tr>
-          <td>
-            <strong>Version {{ v.n }}</strong>
-          </td>
-          <td>
-            <span class="chip" [class]="'chip ' + stCls(v.status)">{{ v.status }}</span>
-          </td>
-          <td class="small muted ellipsis">{{ v.text }}</td>
-          <td class="small">
-            {{ v.by }}<br /><span class="muted">{{ v.at }}</span>
-          </td>
-          <td class="right">
-            <div class="row row-actions">
-              <button class="btn sm view" (click)="view(v)"><i class="bi bi-eye"></i> View</button>
-              <button class="btn sm dup" (click)="dup(v)">
-                <i class="bi bi-files"></i> Duplicate
-              </button>
-              @if (v.status === 'Draft' || v.status === 'Archived') {
-                <button class="btn sm pri ok" (click)="setActive(v.n)">
-                  <i class="bi bi-toggle-on"></i> Set active
+    @if (ch() === 'Email') {
+      <label class="stack">
+        <span class="small">Subject</span>
+        <input class="inp" maxlength="200" [ngModel]="subject()" (ngModelChange)="onSubject($event)" [class.bad]="errs().subject" />
+        @if (errs().subject; as e) {
+          <span class="err" role="alert">{{ e }}</span>
+        }
+      </label>
+      <div class="stack">
+        <span class="small">Message</span>
+        <div #rich class="rich inp" [class.bad]="errs().message" contenteditable="true" (input)="onRich($event)"></div>
+        <span class="small muted">{{ emailLen() }} / 5,000 characters</span>
+        @if (errs().message; as e) {
+          <span class="err" role="alert">{{ e }}</span>
+        }
+      </div>
+    } @else {
+      <label class="stack">
+        <span class="small">Sender ID</span>
+        <input class="inp sender" maxlength="11" [ngModel]="senderId()" (ngModelChange)="onSender($event)" placeholder="e.g. DEMOINSURE" [class.bad]="errs().sender" />
+        @if (errs().sender; as e) {
+          <span class="err" role="alert">{{ e }}</span>
+        }
+      </label>
+      <div class="stack">
+        <span class="small">Message</span>
+        <textarea #smsTa class="inp rich" [class.bad]="errs().message" [ngModel]="text()" (ngModelChange)="onSms($event)" rows="5"></textarea>
+        <span class="small muted">{{ sms().chars }} / {{ sms().limit }} characters · {{ sms().parts }} SMS</span>
+        @if (errs().message; as e) {
+          <span class="err" role="alert">{{ e }}</span>
+        }
+      </div>
+    }
+
+    <div class="action-bar">
+      <button type="button" class="btn" (click)="closeEditor()">Cancel</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" (click)="openPreview()"><i class="bi bi-eye"></i> Preview</button>
+      <button type="button" class="btn pri" (click)="save()"><i class="bi bi-check2-circle"></i> {{ ed.n === null ? 'Save as new version' : 'Save' }}</button>
+    </div>
+  </section>
+}
+
+<!-- Version history -->
+<section class="card history">
+  <div class="card-header-bar">
+    <h3 class="hist-title">
+      {{ heading() }}
+      @if (usedCount() >= 20 && usedCount() < 25) {
+        <span class="amber" tabindex="0" [attr.title]="25 - usedCount() + ' used versions left. Contact Gigaforce to remove older ones.'" aria-label="Warning"><i class="bi bi-exclamation-triangle-fill"></i></span>
+      }
+    </h3>
+  </div>
+  @if (histErr(); as e) {
+    <div class="banner err" role="alert">{{ e }}</div>
+  }
+  @if (!history().length) {
+    <div class="empty">
+      <span>No versions yet.</span>
+      <button type="button" class="btn sm" (click)="openCell(rec(), ch())">+ Create template</button>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>Version</th><th>Status</th><th>Last saved</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          @for (v of history(); track v.n) {
+            <tr [class.hl]="highlight() === v.n || (editor() && editor()!.n === v.n)">
+              <td>
+                Version {{ v.n }}
+                @if (editor() && editor()!.n === v.n) {
+                  <span class="small muted">(open)</span>
+                }
+                @if (v.status === 'Active' || v.used) {
+                  <div class="small muted">Edit saves as new version</div>
+                }
+              </td>
+              <td><span class="chip" [class]="vCls(v)">{{ vStatus(v) }}</span></td>
+              <td>{{ v.at }} · {{ v.by }}</td>
+              <td>
+               <div class="acts">
+                <button
+                  type="button"
+                  class="btn sm"
+                  [attr.title]="v.status !== 'Active' && !v.used ? 'Edit this version' : 'Editing saves as a new version'"
+                  (click)="openVersion(v)"
+                >
+                  <i class="bi bi-pencil"></i> Edit
                 </button>
-              }
-            </div>
-          </td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="5">
-            <div class="empty">
-              No versions yet. Write a message and save a draft or publish it.
-            </div>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
-
-@if (viewing(); as v) {
-  <div class="overlay" (click)="viewing.set(null)">
-    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <div class="card-header-bar">
-        <h2>Version {{ v.n }} · {{ v.status }}</h2>
-        <button type="button" class="btn icon-btn" (click)="viewing.set(null)" aria-label="Close">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </div>
-      @if (v.subject) {
-        <p class="small flush"><strong>Subject:</strong> {{ v.subject }}</p>
-      }
-      <div class="bubble">{{ v.text }}</div>
-      <div class="row view-actions">
-        <button class="btn" (click)="viewing.set(null)"><i class="bi bi-x-lg"></i> Close</button>
-      </div>
+                <button type="button" class="btn sm" (click)="openPreview(v)">Preview</button>
+                @if (v.status !== 'Active') {
+                  <button type="button" class="btn sm" (click)="askActive(v)">Make active</button>
+                }
+                @if (v.status !== 'Active' && !v.used) {
+                  <button type="button" class="btn sm danger" (click)="askDelete(v)">Delete</button>
+                }
+               </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
-  </div>
+  }
+</section>
+
+<!-- Preview side panel -->
+@if (preview(); as p) {
+  <aside class="drawer preview-panel" aria-label="Preview">
+    <div class="card-header-bar">
+      <h3 class="hist-title">Preview</h3>
+      <button type="button" class="btn icon-btn" (click)="preview.set(null)" aria-label="Close preview"><i class="bi bi-x-lg"></i></button>
+    </div>
+    @if (p.ch === 'Email') {
+      <div class="mail">
+        <div class="small muted">Subject</div>
+        <strong>{{ p.subject }}</strong>
+        <hr />
+        <div class="mail-body" [innerHTML]="p.body"></div>
+      </div>
+    } @else {
+      <div class="phone">
+        <div class="phone-from">{{ p.sender || 'Sender ID' }}</div>
+        <div class="bubble" [innerHTML]="p.body"></div>
+      </div>
+    }
+    <p class="small muted">Sample data fills the merge fields. The secure link is a sample and doesn’t open anything.</p>
+  </aside>
+}
+
+<!-- Pop-ups -->
+@if (pop(); as p) {
+  @switch (p.kind) {
+    @case ('discard') {
+      <sc-confirm title="Unsaved changes" confirmLabel="Discard changes" cancelLabel="Stay on page" [danger]="true" (confirmed)="discardThen()" (cancelled)="stay()">{{ discardMsg }}</sc-confirm>
+    }
+    @case ('active') {
+      <sc-confirm title="Make version active" confirmLabel="Make active" cancelLabel="Cancel" (confirmed)="doActive()" (cancelled)="pop.set(null)">{{ activeMsg(p.v) }}</sc-confirm>
+    }
+    @case ('delete') {
+      <sc-confirm title="Delete version" confirmLabel="Delete" cancelLabel="Cancel" [danger]="true" (confirmed)="doDelete()" (cancelled)="pop.set(null)">Delete version {{ p.v.n }}? This can’t be undone.</sc-confirm>
+    }
+  }
 }

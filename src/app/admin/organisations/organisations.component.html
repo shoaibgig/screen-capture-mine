@@ -55,12 +55,12 @@
     <table class="stack-mobile org-table">
       <thead>
         <tr>
-          <th>Organisation name</th>
-          <th>Short code</th>
-          <th>Status</th>
-          <th>Active users</th>
-          <th>Main contact</th>
-          <th>Date created</th>
+          <th scSort="name" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Organisation name</th>
+          <th scSort="code" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Short code</th>
+          <th scSort="on" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Status</th>
+          <th scSort="users" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Active users</th>
+          <th scSort="contact" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Main contact</th>
+          <th scSort="created" [sortKey]="sort()" [sortAsc]="asc()" (sorted)="toggleSort($event)">Date created</th>
         </tr>
       </thead>
       <tbody>
@@ -85,20 +85,9 @@
       </tbody>
     </table>
   </div>
-  @if (pages() > 1) {
-    <div class="row pager mt-2">
-      <span class="small muted"
-        >Page {{ page() }} of {{ pages() }} · {{ filtered().length }} organisations</span
-      >
-      <span class="spacer"></span>
-      <button class="btn sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
-        <i class="bi bi-chevron-left"></i> Prev
-      </button>
-      <button class="btn sm" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">
-        Next <i class="bi bi-chevron-right"></i>
-      </button>
-    </div>
-  }
+  <sc-pager [page]="page()" [size]="size()" [total]="filtered().length" label="organisations"
+    (pageChange)="page.set($event)" (sizeChange)="setSize($event)" />
+
 }
 
 @if (mode(); as md) {
@@ -162,12 +151,24 @@
             <h3 class="sec">Main contact</h3>
             <section class="info-card info-grid">
               <div class="info-cell">
+                <span class="info-label"><i class="bi bi-person"></i> Prefix</span
+                ><span class="info-val">{{ o.prefix || '—' }}</span>
+              </div>
+              <div class="info-cell">
                 <span class="info-label"><i class="bi bi-person"></i> First name</span
                 ><span class="info-val">{{ o.first || '—' }}</span>
               </div>
               <div class="info-cell">
+                <span class="info-label"><i class="bi bi-person"></i> Middle name</span
+                ><span class="info-val">{{ o.middle || '—' }}</span>
+              </div>
+              <div class="info-cell">
                 <span class="info-label"><i class="bi bi-person"></i> Last name</span
                 ><span class="info-val">{{ o.last || '—' }}</span>
+              </div>
+              <div class="info-cell">
+                <span class="info-label"><i class="bi bi-person"></i> Suffix</span
+                ><span class="info-val">{{ o.suffix || '—' }}</span>
               </div>
               <div class="info-cell">
                 <span class="info-label"><i class="bi bi-envelope"></i> Email</span
@@ -235,6 +236,18 @@
           <h3 class="sec">Main contact</h3>
           <div class="grid2">
             <label class="fld">
+              Prefix (optional)
+              <input name="prefix" [(ngModel)]="f.prefix" (ngModelChange)="sync()" maxlength="50" />
+            </label>
+            <label class="fld">
+              Middle name (optional)
+              <input name="middle" [(ngModel)]="f.middle" (ngModelChange)="sync()" maxlength="200" />
+            </label>
+            <label class="fld">
+              Suffix (optional)
+              <input name="suffix" [(ngModel)]="f.suffix" (ngModelChange)="sync()" maxlength="50" />
+            </label>
+            <label class="fld">
               First name (optional)
               <input name="first" [(ngModel)]="f.first" (ngModelChange)="sync()" maxlength="200" />
             </label>
@@ -296,6 +309,18 @@
               >
             }
             <div class="grid2">
+              <label class="fld">
+                Prefix (optional)
+                <input name="dPrefix" [(ngModel)]="f.dPrefix" [readonly]="f.same" maxlength="50" />
+              </label>
+              <label class="fld">
+                Middle name (optional)
+                <input name="dMiddle" [(ngModel)]="f.dMiddle" [readonly]="f.same" maxlength="200" />
+              </label>
+              <label class="fld">
+                Suffix (optional)
+                <input name="dSuffix" [(ngModel)]="f.dSuffix" [readonly]="f.same" maxlength="50" />
+              </label>
               <label class="fld">
                 First name (optional)
                 <input name="dFirst" [(ngModel)]="f.dFirst" [readonly]="f.same" maxlength="200" />
